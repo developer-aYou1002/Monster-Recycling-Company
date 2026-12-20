@@ -125,7 +125,12 @@ class Game{
   if(this.r||s.cash<cost)return false
   s.cash-=cost;s.plant++;return true
  }
- auxRate(){return this.s.plant?Math.max(1,Math.ceil(this.stat(9)*[0,.5,1,1][this.s.plant])):0}
+ installBay(i){
+  const s=this.s
+  if(this.r||!Number.isInteger(i)||i<0||i>=s.plant||s.bays[i]||s.cash<ops.bays[i][1])return false
+  s.cash-=ops.bays[i][1];s.bays[i]=1;return true
+ }
+ auxRate(){return this.s.plant?Math.max(1,Math.ceil(this.stat(9)*[0,.5,1,1][this.s.plant]*(1+.4*this.s.bays[0]))):0}
  nextAux(){
   const s=this.s
   let i=-1
@@ -220,7 +225,10 @@ class Game{
   if((r.item===1||r.item===4)&&!r.repair&&r.hp<=r.maxHP/2){
    r.hp+=Math.min(4,r.maxHP-r.hp);r.repair=true;this.fx('repair',r)
   }
-  r.hitTime=.12;r.hurt=this.s.mod===0?1.8:1.1;this.fx('hurt',r)
+  if(r.hp<=0&&r.sets[2]===3&&!r.revived){
+   r.revived=true;r.hp=Math.ceil(r.maxHP/2);r.hurt=2;this.fx('repair',r)
+  }
+  r.hitTime=.12;r.hurt=Math.max(r.hurt,this.s.mod===0?1.8:1.1);this.fx('hurt',r)
  }
  damage(e,n,a,special=false){
   if(e.dead||e.guard>0)return
@@ -231,6 +239,11 @@ class Game{
   }
   if(this.s.branch===3&&e.frozenUntil>r.elapsed)n*=1.25
   if(this.s.branch===2&&distance(e,r)>100)n*=1.34
+  if(r.charms.length){
+   if(r.charms.includes(1)&&r.burst>0)n*=1.3
+   if(r.charms.includes(2)&&distance(e,r)<70)n*=1.25
+   if(r.charms.includes(4)&&e.slow>0)n*=1.3
+  }
   if(r.event===6)n*=1.25
   if(r.boosts.includes(1))n*=1.3
   n*=tactics.armor(this,e,a,special)
@@ -246,6 +259,7 @@ class Game{
   e.dead=true;r.kills++;r.chain=r.combo>0?r.chain+1:1;r.combo=1.25
   r.peak=Math.max(r.peak,r.chain)
   this.fx('kill',e)
+  if(r.charms.includes(7)&&r.kills%10===0)r.hp=Math.min(r.maxHP,r.hp+2)
   if(e.boss){r.clear=true;return}
   r.debris.push({...e,remaining:.36})
   const units=e.compressed?3:1
@@ -255,7 +269,7 @@ class Game{
    this.fx('express',e)
   }else r.drops.push({x:e.x,y:e.y,id:e.id,units})
   if(r.burst<=0){
-   r.heat+=5+Math.min(5,r.chain)
+   r.heat+=(5+Math.min(5,r.chain))*(r.sets[0]>=2?2:1)
    if(r.heat>=100){r.burst=this.s.mod===3?7:4;r.heat=0;this.fx('burst',r)}
   }
  }
@@ -332,7 +346,11 @@ class Game{
    weapons.step(this,dt)
   }else tactics.skill(this,input,dt)
   if((r.item===2||r.item===4||r.event===5)&&r.skillCD>0)r.skillCD=Math.max(0,r.skillCD-dt*((r.item===2||r.item===4?1/3:0)+(r.event===5?.6:0)))
-  if(r.casts!==priorCasts)weapons.combo(this)
+  if(r.charms.includes(5))r.skillCD=Math.max(0,r.skillCD-dt*.35)
+  if(r.casts!==priorCasts){
+   weapons.combo(this)
+   if(r.charms.length)ops.charms.cast(this,weapons)
+  }
   if(input.alt)this.special()
   // 突进会改变玩家位置；突进、光束和磁暴可能在这一帧清空所有目标。
   if(r.casts!==priorCasts||enemy?.dead){
@@ -367,7 +385,7 @@ class Game{
     this.fire(r,angle(r,enemy)-.045,dmg)
     this.fire(r,angle(r,enemy)+.045,dmg)
    }
-   r.gun=Math.max(-dt,r.gun)+1/(this.stat(1)*(r.burst>0?2:1))
+   r.gun=Math.max(-dt,r.gun)+1/(this.stat(1)*(r.burst>0?2:1)*(r.rapid>r.elapsed?1.35:1))
    this.fx('fire',r)
   }
   if(enemy?.dead)enemy=nearest(r.enemies,r)
@@ -454,6 +472,7 @@ class Game{
   const r=this.r
   for(const k of ['time','gun','alt','hitTime','hurt','burst','spawn','combo','drone','magnet'])r[k]-=dt
   r.elapsed+=dt
+  if(r.sets[2]>=2&&r.elapsed>=r.regen){r.regen+=5;r.hp=Math.min(r.maxHP,r.hp+2)}
   r.walking=!!(input.x||input.y)
   if(r.walking){
    r.stride=(r.stride||0)+dt*12
@@ -476,6 +495,7 @@ class Game{
     const id=r.cargo.shift()
     r.manifest[id]+=r.packed.shift()||1
    }
+   if(this.s.bays[2]){r.free+=2;r.freeId=r.z}
    r.shipped+=n;r.relayCD=8/(1+this.s.patents[2]*.08);this.fx('relay',r,n)
   }
   if(r.clear||r.time<=0||r.hp<=0)return this.finish()

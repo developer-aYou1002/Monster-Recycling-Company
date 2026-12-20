@@ -182,3 +182,72 @@ function deviceArt(r,t){
   }
  }
 }
+
+// 所有轨迹从当前技能的真实端点、相位和剩余时间计算，不改命中判定。
+function weaponFlare(r,t){
+ if(s.calm)return
+ const p=r.trail
+ ctx.save()
+ if(p){
+  const a=Math.atan2(p.ty-p.y,p.tx-p.x)
+  ctx.translate(p.x,p.y);ctx.rotate(a)
+  ctx.globalAlpha=Math.min(1,p.left*6)
+  if(p.blast){
+   const d=Math.hypot(p.ty-p.y,p.tx-p.x)
+   for(let j=-4;j<=4;j++){
+    const y=j*3,u=d-18-rand(j+9)*48
+    line(u,y*.4,d-4,y,'#fa502a99',5)
+    line(u+6,y*.4,d,y,'#fff4a9',1)
+   }
+   for(let j=0;j<14;j++){
+    ctx.save();ctx.translate(d,0);ctx.rotate(j*TAU/14)
+    const x=45-p.left*92
+    line(x,0,x+14*rand(j),0,'#ffd87a',3);rect(x+11,-1,3,2,'#fffde6')
+    ctx.restore()
+   }
+  }else{
+   for(let k of [-1,1]){
+    for(let x=20;x<555;x+=5){
+     const wave=u=>k*Math.sin(u*.086-p.left*37)*12
+     line(x,wave(x),x+5,wave(x+5),k<0?'#83faff':'#72a1ff',2)
+    }
+   }
+   for(let x=25;x<560;x+=71){
+    ctx.beginPath();ctx.ellipse(x,0,4,17,0,0,TAU);ctx.strokeStyle='#c4ffffaa';ctx.stroke()
+   }
+  }
+ }
+ ctx.restore()
+ for(const n of r.kit.nodes){
+  if(n.id===3){
+   for(let i=0;i<6;i++){
+    ctx.save();ctx.translate(n.x,n.y);ctx.rotate(t*.2+i*TAU/6)
+    const length=n.radius*.83
+    line(0,0,length,0,'#72c7ffaa',3);line(0,0,length,0,'#e6fcff')
+    for(let k of [-1,1])for(let j of [.43,.65])line(j*length,0,(j+.19)*length,9*k,'#cef9ff',2)
+    ctx.restore()
+   }
+  }
+  if(n.id===4){
+   const count=n.orbit.length
+   for(let i=0;i<count;i++){
+    const a=r.elapsed*6+i*TAU/count
+    for(let j=0;j<5;j++){
+     ctx.beginPath();ctx.arc(r.x,r.y,36,a-(j+1)*.14,a-j*.14)
+     ctx.strokeStyle=['#ffefdd','#ff95cb','#ff54a7cc','#ef328777','#a5357c55'][j]
+     ctx.lineWidth=5-j;ctx.stroke()
+    }
+   }
+  }
+  if(n.id===5){
+   const cx=n.x,cy=n.y-17
+   for(let j=0;j<3;j++){
+    const a=t*5+j*TAU/3
+    const x=cx+Math.cos(a)*15,y=cy+Math.sin(a)*9
+    line(cx,cy,x,y,'#ffde6977',2);gemMark(x,y,3,'#ffa83d');gemMark(x,y,1,'white')
+   }
+   ctx.save();ctx.setLineDash([6,3]);ctx.lineDashOffset=-t*25
+   ctx.beginPath();ctx.ellipse(cx,cy,16,10,0,0,TAU);ctx.strokeStyle='#ffe899';ctx.stroke();ctx.restore()
+  }
+ }
+}

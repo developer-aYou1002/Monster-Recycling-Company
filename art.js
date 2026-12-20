@@ -81,7 +81,7 @@ function field(g,t,dt){
  ctx.save();updateCamera(g,t,dt)
  backdrop(r.z,t)
  for(const tank of r.tanks)tankArt(tank,t)
- stations(r,t);warningArt(r);signature(r);deviceArt(r,t)
+ stations(r,t);warningArt(r);weaponFlare(r,t);deviceArt(r,t);signature(r)
  ring(r.x,r.y,g.stat(4),r.cargo.length<capacity(g)?'#60ffdc55':'#ffbf4255')
  for(const d of r.drops)crate(d,t)
  for(const e of r.debris)actor(e,r,t)
@@ -110,7 +110,8 @@ function field(g,t,dt){
    line(b.x,b.y,b.x-dx*.8,b.y-dy*.8,rail?'#daffff':'#ffe880',rail?2:1)
    continue
   }
-  const c=b.fuse?'#65ffda':b.kind<0?(r.burst>0?gold:'#ffda82'):pigment(b.kind)
+  const tint=b.kind<0&&r.evo?builds.specs[s.branch].color:null
+  const c=b.fuse?'#65ffda':b.kind<0?(r.burst>0?gold:tint||'#ffda82'):pigment(b.kind)
   line(b.x,b.y,b.x-Math.cos(b.a)*13,b.y-Math.sin(b.a)*13,c+'55',b.kind<0?3:7)
   line(b.x,b.y,b.x-Math.cos(b.a)*7,b.y-Math.sin(b.a)*7,c,b.kind<0?2:5)
   rect(b.x-1,b.y-1,3,3,'white')

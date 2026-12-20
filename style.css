@@ -257,3 +257,31 @@ strong{color:#70fbdc}
 @media(max-aspect-ratio:4/5) and (max-height:720px){
  #hud:not([hidden]) ~ #notice{top:1dvh!important}
 }
+.relicIcon{display:inline-block;background:url("art/relics.png");background-size:300% 300%;width:2.5cqw;height:2.5cqw;image-rendering:pixelated;vertical-align:middle}
+.relicRack{display:flex;align-items:center;gap:.6cqw;flex-wrap:wrap;color:#ffdb79}
+.draft{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55cqw}
+.artifact{text-align:left;border-top:.25cqw solid var(--tint);background:#272e4a;color:var(--tint);font-size:1.22cqw;padding:.48cqw}
+.artifact b{margin-left:.4cqw}
+.artifact small:first-of-type{color:#fff4dc}
+.artifact small.on{color:var(--tint)}
+.box:has(.draft){width:68cqw;padding:1.1cqw 1.6cqw}
+@media(pointer:coarse),(max-width:600px){
+ .relicIcon{width:27px;height:27px}
+ .draft{gap:4px}
+ .artifact .relicIcon{display:block}
+ #modal .artifact small{font-size:11px;margin-top:4px}
+ #modal .artifact{min-width:0;padding:4px;align-self:stretch}
+}
+#workshop{display:block;position:static;width:100%;height:auto;cursor:pointer}
+.box:has(#workshop){width:70cqw}
+.box:has(.draft) .perks button{margin:0}
+.box:has(.draft) p{padding:.2cqw 0}
+.box:has(.draft) .line:last-child{position:sticky;bottom:0;background:#1c1e35}
+@media(max-aspect-ratio:4/5){
+ #base #factory .line button{min-width:25%}
+}
+@media(min-aspect-ratio:4/5){
+ #factory .line{display:grid;grid-template-columns:9fr 10fr 8fr 12fr 5fr 5fr;white-space:nowrap}
+ #factory .line button{padding:.55cqw .35cqw}
+ #factory .line span{font-size:1.08cqw}
+}

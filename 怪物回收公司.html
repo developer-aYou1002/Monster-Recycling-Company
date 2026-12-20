@@ -261,6 +261,34 @@ strong{color:#70fbdc}
 @media(max-aspect-ratio:4/5) and (max-height:720px){
  #hud:not([hidden]) ~ #notice{top:1dvh!important}
 }
+.relicIcon{display:inline-block;background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACoAAAAqCAYAAADFw8lbAAAE1klEQVR4nM1YX2gURxj/To4KPugmSoqlQo0FI/7hwIfSPlVfI0hP7jGYiH8oqA+ND4IgVBRC1acKQpFc5PDpSKCm99hGKAhalGgUT7EqpCV4VS9GCcQWt3xz+81+MzszO3sJpT84bnfn+83vN983szu7ObAgWLUxnH39MAdtIli1MaTjtH54rC0+byM2b+2Aju0gzGY1HUR8AvVjM8hjKV43nLeKVOvx+fG10DFkFrPy1x1rXZg+Bya+olOtw/Vap+wD46HUowxwGSwhAt1kWly1DvvLeegYmoHeqfuiDf+F6WpdGKasS6N4wSQkRgcAta2bE3PJanL6XPyLKmPio8nR59OyxF/0vpJtPMOy9HF5Z+KWUg80IwLvwGoyGhCgOURkUBfl2Rx9PiNM8jndFCWfaB33rhUD7J2CcJlijMTYNW7SlBUyqWSgmjSJJeVzlK4nqsi4HOoc/eaSNSsmoMjPN3+D28WrYkDX+xteJgmUGJHBaJpgVSmWDz42igIYjCNLWQw6RsqXY7O1Ti+TFItVIn0yiQnY8+E6Jd696ks9iuhwY042YWd9Xx8WJvsH9oprR1/vUcyaTOI5zUHT4iGT+7pWKn3kJXkIQlw8UIqyGo2Sg69Q/K9cvCA6HQEQZvsH9sLRMsB840cl1gU0W4NWVrlBPTE56+rVMmkTpgysKO4W5/NjfiaNi5AZxD4oIQmj1AHOGxqNTrCJ0pwa9cwk8fDfRy+32A2FzpltYyPjo+fMUlbRwGMXlIWf2gcSxsNQPFKziIQLj8NbD+fkLyv/wF/vlZ/TA5lEUQz2FaO9wpHj34sfnWcxiZqojb/id+/8TJJRJ0HjjYehkhFfro9JZX9Yma3Drne/w08fbBDXrr5oxb4s/wO/nNlqvT0hr3z2b3H+Yuy8bFtTHBT/Lm7p8QP4YeUTqYn9YDxBuT25TJLRNEHkf/TojXhSEf7sPJTZpA7i53xNUrbuPhhRhImv8wimaphMmnQ5L48HfUGPELMZtJnkOPv5UOIald6Gg3PdAK3Xo9TBJTKDZrOabLf0EGHniSlYPZB3rofEsx5LklZuk8kspedcH5OJt1AMqH66SZB9TBJwEfDV7lN+bpIMZn6EYifbNvV7meR7UwTtTWkKVC5ecK56VxaX9FlPryPcHMeda2+NdwrMZloWOdr+ZMOR9vSZtWR0MZ+MvMWXGkE7ekj6auGK16aCNh+m2MDRpsfgs97LLAWRSSRyszYjfGsXsBhXm26QtEjPNDj5pWRH4yRMdJ1SGicrf4Ders+r28+6jIvI1Sbelxo1cVyEG1Kr0PcxoA6dw+Cw1FPuo0gmIkEhGnD6k3GAbzuN7acdbdykDcsLWyCYbH3RE+/1eDDRdUoQx+AzGYgjxHMUag4Ot/U+tFRQPkAoZqPPOt2VUWHyv7oTTFqyL+dox/l9IoMCkcmx6V+hG9Zb581iUDSUneapyazytECzhCdfPoXua+uVYL38tMi4UDPKvj63fbgc85WbsDB5L96PUoO4MDgsS1sUncTCMsaSBUQBswFxZUgcRU3g3DQkPpLhKPlIyaDJJF7DgfBsFAwmeWZsXG7YxMnrpaDy8WngAlUCM6nDZtLEJaM2TmLjzO9hLhEdyF1e2KJc8+XT+nAN7H/zSSft29W/mSzfwLXQ1fUAAAAASUVORK5CYII=");background-size:300% 300%;width:2.5cqw;height:2.5cqw;image-rendering:pixelated;vertical-align:middle}
+.relicRack{display:flex;align-items:center;gap:.6cqw;flex-wrap:wrap;color:#ffdb79}
+.draft{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55cqw}
+.artifact{text-align:left;border-top:.25cqw solid var(--tint);background:#272e4a;color:var(--tint);font-size:1.22cqw;padding:.48cqw}
+.artifact b{margin-left:.4cqw}
+.artifact small:first-of-type{color:#fff4dc}
+.artifact small.on{color:var(--tint)}
+.box:has(.draft){width:68cqw;padding:1.1cqw 1.6cqw}
+@media(pointer:coarse),(max-width:600px){
+ .relicIcon{width:27px;height:27px}
+ .draft{gap:4px}
+ .artifact .relicIcon{display:block}
+ #modal .artifact small{font-size:11px;margin-top:4px}
+ #modal .artifact{min-width:0;padding:4px;align-self:stretch}
+}
+#workshop{display:block;position:static;width:100%;height:auto;cursor:pointer}
+.box:has(#workshop){width:70cqw}
+.box:has(.draft) .perks button{margin:0}
+.box:has(.draft) p{padding:.2cqw 0}
+.box:has(.draft) .line:last-child{position:sticky;bottom:0;background:#1c1e35}
+@media(max-aspect-ratio:4/5){
+ #base #factory .line button{min-width:25%}
+}
+@media(min-aspect-ratio:4/5){
+ #factory .line{display:grid;grid-template-columns:9fr 10fr 8fr 12fr 5fr 5fr;white-space:nowrap}
+ #factory .line button{padding:.55cqw .35cqw}
+ #factory .line span{font-size:1.08cqw}
+}
 </style>
 <main id="app">
 <canvas width="960" height="540" aria-label="游戏场景"></canvas>
@@ -682,8 +710,57 @@ const techniques=(()=>{
 if(typeof module!=='undefined')module.exports=techniques
 
 </script><script>
+// 同系只抽尚未持有的遗物。候选与已选结果分开存，撤回后不能刷新。
+const relics=(()=>{
+ const families=[
+  ['熔火','#ffac61','击杀充能翻倍','每次技能至少超载 3 秒'],
+  ['鸣雷','#70e1ff','技能刷新副武器','连锁雷击翻倍并减速'],
+  ['森灵','#73f5b1','每 5 秒恢复 2 点','致命伤回半血一次']]
+ const names=[null,
+  ['炽芯','超载伤害 +30%'],['钨弹','距离 70 内伤害 +25%'],['涡轮','施放技能后快射 2 秒'],
+  ['冰棱','减速目标受伤 +30%'],['线圈','主动冷却恢复速度 +35%'],['雷牙','施放技能连锁 5 个目标'],
+  ['芽心','每击杀 10 只恢复 2 点'],['磁石','施放技能吸附 3 秒并补 1 发'],['叶盾','上限 +4，开局无敌 2 秒']]
+ const family=id=>Math.floor((id-1)/3)
+ const counts=ids=>families.map((_,i)=>ids.filter(v=>v&&family(v)===i).length)
+ function draw(s){
+  if(s.relics[s.trek]||s.offer[0])return
+  for(let i=0;i<3;i++){
+   const pool=[1,2,3].map(n=>i*3+n).filter(id=>!s.relics.includes(id))
+   s.offer[i]=pool[Math.floor(Math.random()*pool.length)]
+  }
+ }
+ function take(s,index){
+  if(!Number.isInteger(index)||!s.offer[index]||s.relics[s.trek])return false
+  s.relics[s.trek]=s.offer[index];s.offer.fill(0);return true
+ }
+ function valid(s){
+  const ids=s.relics.filter(Boolean)
+  return new Set(ids).size===ids.length&&!s.relics.some((id,i)=>id>9||id&&i>s.trek)&&
+   (!(ids.length||s.offer.some(Boolean))||s.won||s.loop)&&
+   (s.offer.every(id=>!id)||!s.relics[s.trek]&&s.offer.every((id,i)=>family(id)===i&&!ids.includes(id)))
+ }
+ function deploy(s,r){
+  r.charms=r.contract?.trek?s.relics.filter(Boolean):[]
+  r.sets=counts(r.charms);r.rapid=0;r.regen=5
+  if(r.charms.includes(9)){r.hp+=4;r.hurt=2}
+ }
+ function cast(g,weapons){
+  const r=g.r
+  if(r.charms.includes(3))r.rapid=r.elapsed+2
+  if(r.charms.includes(8)){r.magnet=Math.max(r.magnet,3);r.free++;r.freeId=r.z}
+  if(r.sets[0]===3)r.burst=Math.max(r.burst,3)
+  if(r.sets[1]>=2)r.tool.cd=0
+  if(r.charms.includes(6))weapons.arc(g,r,5,g.stat(0)*(r.sets[1]===3?14:7),160,null,true,r.sets[1]===3)
+ }
+ return {families,names,family,counts,draw,take,valid,deploy,cast}
+})()
+if(typeof module!=='undefined')module.exports=relics
+
+</script><script>
 // 装配线只从主线分流，副线保留原有的备弹和自动售货策略。
 const systems=(()=>{
+ const charms=typeof module==='undefined'?relics:require('./relics')
+ const bays=[['涡轮分拣机',2400,'副线处理速度提高 40%'],['双臂装配台',8500,'零件冲压和补给封装速度翻倍'],['空运无人机',26000,'满仓自动转运时补充 2 发本区弹']]
  const supplies=['未装配','修复胶囊','冷却电芯','增压燃料']
  const events=[null,
   ['紧急委托','限时缩短 4 秒，通关奖金 +65%',65],
@@ -693,7 +770,9 @@ const systems=(()=>{
   ['电路过载','技能冷却加快，无法发射回收弹，奖金 +45%',45],
   ['黑市竞速','限时缩短 6 秒，伤害 +25%，奖金 +40%',40]]
  function draw(s){
-  if(!trek(s)||s.events[s.trek])return
+  if(!trek(s))return
+  charms.draw(s)
+  if(s.events[s.trek])return
   const pool=events.map((_,i)=>i).filter(i=>i&&!s.events.includes(i))
   s.events[s.trek]=pool[Math.floor(Math.random()*pool.length)]
   s.risk=false
@@ -706,7 +785,7 @@ const systems=(()=>{
  const perks=['','全武器伤害 +30%','每段多 5 点耐久','每段开场超载 6 秒']
  const names=['','清场','护运','斩首']
  function defaults(){
-  return {events:[0,0,0],risk:false,packMode:0,keep:1,crates:0,batches:0,mastery:[0,0,0,0,0],recipe:0,ratio:1,feed:0,billet:0,parts:0,items:[0,0,0],supply:0,packedTotal:0,
+  return {bays:[0,0,0],relics:[0,0,0],offer:[0,0,0],events:[0,0,0],risk:false,packMode:0,keep:1,crates:0,batches:0,mastery:[0,0,0,0,0],recipe:0,ratio:1,feed:0,billet:0,parts:0,items:[0,0,0],supply:0,packedTotal:0,
    trek:0,buffs:[0,0],clears:0,record:0}
  }
  function target(s){
@@ -725,7 +804,7 @@ const systems=(()=>{
   let i=target(s)
   if(i<0||s.plant<2||s.items[i]>=6){g.machineTime=0;return}
   if(s.billet<4&&s.parts<3){g.machineTime=0;return}
-  g.machineTime+=dt
+  g.machineTime+=dt*(1+s.bays[1])
   while(g.machineTime>=.25&&s.items[i]<6){
    if(s.parts>=3){
     s.parts-=3;s.items[i]++;s.packedTotal++;i=target(s)
@@ -756,6 +835,7 @@ const systems=(()=>{
   r.event=c?.event||0
   if(r.event===3){r.burst+=8;r.hp=Math.max(1,r.hp-3)}
   if(r.event===4)r.magnet=60
+  charms.deploy(s,r)
   r.maxHP=r.hp
   if(!c?.trek)return
   r.time=c.time;r.nextCall=Infinity;r.beacons=0;r.hold=0
@@ -779,9 +859,9 @@ const systems=(()=>{
  }
  function settle(s,r){
   if(!r.clear)return
-  s.risk=false
+  s.risk=false;s.offer.fill(0)
   if(r.contract.leg===3){
-   s.events.fill(0)
+   s.events.fill(0);s.relics.fill(0)
    if(s.branch)s.mastery[s.branch-1]=1
    s.clears++;s.trek=0;s.buffs=[0,0]
    const ms=Math.round(r.elapsed*1000)
@@ -792,7 +872,7 @@ const systems=(()=>{
   if(!s.trek||s.buffs[s.trek-1]||![1,2,3].includes(i)||s.buffs.includes(i))return false
   s.buffs[s.trek-1]=i;return true
  }
- return {events,draw,crate,target,defaults,split,assemble,trek,deploy,objectives,settle,choose,supplies,perks,names}
+ return {bays,charms,events,draw,crate,target,defaults,split,assemble,trek,deploy,objectives,settle,choose,supplies,perks,names}
 })()
 if(typeof module!=='undefined')module.exports=systems
 
@@ -814,7 +894,7 @@ const builds=(()=>{
   const spec=specs[s.branch]
   return {mix:r.tool.rank&&r.evo?mixes.findIndex(m=>m.tool===r.tool.id&&m.mod===s.mod):-1,master:!!s.mastery[s.branch-1],link:!!(r.evo&&r.tool.rank&&r.tool.id===spec.tool),core:!!(r.evo&&s.mod===spec.mod),nodes:[],blades:[],sparks:[],blocked:0}
  }
- function arc(g,from,count,power,range,first,breakAll=false){
+ function arc(g,from,count,power,range,first,breakAll=false,slow=false){
   const r=g.r,seen=new Set()
   for(let j=0;j<count;j++){
    let to=first,limit=range
@@ -825,6 +905,7 @@ const builds=(()=>{
    }
    if(!to)break
    first=null;seen.add(to)
+   if(slow)to.slow=Math.max(to.slow,1.5)
    r.kit.sparks.push({x:from.x,y:from.y,tx:to.x,ty:to.y,life:.16})
    g.damage(to,power,aim(from,to),j===0||breakAll)
    from=to
@@ -1056,7 +1137,12 @@ class Game{
   if(this.r||s.cash<cost)return false
   s.cash-=cost;s.plant++;return true
  }
- auxRate(){return this.s.plant?Math.max(1,Math.ceil(this.stat(9)*[0,.5,1,1][this.s.plant])):0}
+ installBay(i){
+  const s=this.s
+  if(this.r||!Number.isInteger(i)||i<0||i>=s.plant||s.bays[i]||s.cash<ops.bays[i][1])return false
+  s.cash-=ops.bays[i][1];s.bays[i]=1;return true
+ }
+ auxRate(){return this.s.plant?Math.max(1,Math.ceil(this.stat(9)*[0,.5,1,1][this.s.plant]*(1+.4*this.s.bays[0]))):0}
  nextAux(){
   const s=this.s
   let i=-1
@@ -1151,7 +1237,10 @@ class Game{
   if((r.item===1||r.item===4)&&!r.repair&&r.hp<=r.maxHP/2){
    r.hp+=Math.min(4,r.maxHP-r.hp);r.repair=true;this.fx('repair',r)
   }
-  r.hitTime=.12;r.hurt=this.s.mod===0?1.8:1.1;this.fx('hurt',r)
+  if(r.hp<=0&&r.sets[2]===3&&!r.revived){
+   r.revived=true;r.hp=Math.ceil(r.maxHP/2);r.hurt=2;this.fx('repair',r)
+  }
+  r.hitTime=.12;r.hurt=Math.max(r.hurt,this.s.mod===0?1.8:1.1);this.fx('hurt',r)
  }
  damage(e,n,a,special=false){
   if(e.dead||e.guard>0)return
@@ -1162,6 +1251,11 @@ class Game{
   }
   if(this.s.branch===3&&e.frozenUntil>r.elapsed)n*=1.25
   if(this.s.branch===2&&distance(e,r)>100)n*=1.34
+  if(r.charms.length){
+   if(r.charms.includes(1)&&r.burst>0)n*=1.3
+   if(r.charms.includes(2)&&distance(e,r)<70)n*=1.25
+   if(r.charms.includes(4)&&e.slow>0)n*=1.3
+  }
   if(r.event===6)n*=1.25
   if(r.boosts.includes(1))n*=1.3
   n*=tactics.armor(this,e,a,special)
@@ -1177,6 +1271,7 @@ class Game{
   e.dead=true;r.kills++;r.chain=r.combo>0?r.chain+1:1;r.combo=1.25
   r.peak=Math.max(r.peak,r.chain)
   this.fx('kill',e)
+  if(r.charms.includes(7)&&r.kills%10===0)r.hp=Math.min(r.maxHP,r.hp+2)
   if(e.boss){r.clear=true;return}
   r.debris.push({...e,remaining:.36})
   const units=e.compressed?3:1
@@ -1186,7 +1281,7 @@ class Game{
    this.fx('express',e)
   }else r.drops.push({x:e.x,y:e.y,id:e.id,units})
   if(r.burst<=0){
-   r.heat+=5+Math.min(5,r.chain)
+   r.heat+=(5+Math.min(5,r.chain))*(r.sets[0]>=2?2:1)
    if(r.heat>=100){r.burst=this.s.mod===3?7:4;r.heat=0;this.fx('burst',r)}
   }
  }
@@ -1263,7 +1358,11 @@ class Game{
    weapons.step(this,dt)
   }else tactics.skill(this,input,dt)
   if((r.item===2||r.item===4||r.event===5)&&r.skillCD>0)r.skillCD=Math.max(0,r.skillCD-dt*((r.item===2||r.item===4?1/3:0)+(r.event===5?.6:0)))
-  if(r.casts!==priorCasts)weapons.combo(this)
+  if(r.charms.includes(5))r.skillCD=Math.max(0,r.skillCD-dt*.35)
+  if(r.casts!==priorCasts){
+   weapons.combo(this)
+   if(r.charms.length)ops.charms.cast(this,weapons)
+  }
   if(input.alt)this.special()
   // 突进会改变玩家位置；突进、光束和磁暴可能在这一帧清空所有目标。
   if(r.casts!==priorCasts||enemy?.dead){
@@ -1298,7 +1397,7 @@ class Game{
     this.fire(r,angle(r,enemy)-.045,dmg)
     this.fire(r,angle(r,enemy)+.045,dmg)
    }
-   r.gun=Math.max(-dt,r.gun)+1/(this.stat(1)*(r.burst>0?2:1))
+   r.gun=Math.max(-dt,r.gun)+1/(this.stat(1)*(r.burst>0?2:1)*(r.rapid>r.elapsed?1.35:1))
    this.fx('fire',r)
   }
   if(enemy?.dead)enemy=nearest(r.enemies,r)
@@ -1385,6 +1484,7 @@ class Game{
   const r=this.r
   for(const k of ['time','gun','alt','hitTime','hurt','burst','spawn','combo','drone','magnet'])r[k]-=dt
   r.elapsed+=dt
+  if(r.sets[2]>=2&&r.elapsed>=r.regen){r.regen+=5;r.hp=Math.min(r.maxHP,r.hp+2)}
   r.walking=!!(input.x||input.y)
   if(r.walking){
    r.stride=(r.stride||0)+dt*12
@@ -1407,6 +1507,7 @@ class Game{
     const id=r.cargo.shift()
     r.manifest[id]+=r.packed.shift()||1
    }
+   if(this.s.bays[2]){r.free+=2;r.freeId=r.z}
    r.shipped+=n;r.relayCD=8/(1+this.s.patents[2]*.08);this.fx('relay',r,n)
   }
   if(r.clear||r.time<=0||r.hp<=0)return this.finish()
@@ -1531,7 +1632,7 @@ function field(g,t,dt){
  ctx.save();updateCamera(g,t,dt)
  backdrop(r.z,t)
  for(const tank of r.tanks)tankArt(tank,t)
- stations(r,t);warningArt(r);signature(r);deviceArt(r,t)
+ stations(r,t);warningArt(r);weaponFlare(r,t);deviceArt(r,t);signature(r)
  ring(r.x,r.y,g.stat(4),r.cargo.length<capacity(g)?'#60ffdc55':'#ffbf4255')
  for(const d of r.drops)crate(d,t)
  for(const e of r.debris)actor(e,r,t)
@@ -1560,7 +1661,8 @@ function field(g,t,dt){
    line(b.x,b.y,b.x-dx*.8,b.y-dy*.8,rail?'#daffff':'#ffe880',rail?2:1)
    continue
   }
-  const c=b.fuse?'#65ffda':b.kind<0?(r.burst>0?gold:'#ffda82'):pigment(b.kind)
+  const tint=b.kind<0&&r.evo?builds.specs[s.branch].color:null
+  const c=b.fuse?'#65ffda':b.kind<0?(r.burst>0?gold:tint||'#ffda82'):pigment(b.kind)
   line(b.x,b.y,b.x-Math.cos(b.a)*13,b.y-Math.sin(b.a)*13,c+'55',b.kind<0?3:7)
   line(b.x,b.y,b.x-Math.cos(b.a)*7,b.y-Math.sin(b.a)*7,c,b.kind<0?2:5)
   rect(b.x-1,b.y-1,3,3,'white')
@@ -1718,6 +1820,8 @@ function validated(raw){
  }
  const {branch,recipe,supply,items,parts,billet,ratio,feed,trek,buffs,clears,record}=model
  const {events,risk,packMode,keep,crates,batches}=model
+ if(model.bays.some((n,i)=>n>1||n&&i>=model.plant))throw Error('设备')
+ if(!extra.charms.valid(model))throw Error('遗物')
  const seen=events.filter(Boolean)
  if(events.some((v,j)=>v>=extra.events.length||j>trek&&v)||new Set(seen).size!==seen.length||
   risk&&!events[trek]||seen.length&&!model.won&&!model.loop)throw Error('事件')
@@ -1793,102 +1897,179 @@ function mineral(x,y,h,z){
   if(j<h*.55)rect(u-w,y-h+j,2,1,colors[2])
  }
 }
+// 地貌全部画在战斗层下方，使用坐标噪声，重绘不改变出怪随机数。
+function tiles(z,w,h){
+ const [deep,mid,base,light]=surfaces[z]
+ for(let j=0;j<270;j+=h)for(let i=-w;i<480;i+=w){
+  const x=i+(j/h%2)*Math.floor(w/2),a=i+377*j
+  rect(x+1,j+1,w-1,h-1,rand(a)>.74?base:mid)
+  rect(x+2,j+1,w-4,1,light+'99')
+  for(let n=0;n<8;n++)rect(x+rand(a+n)*(w-9),j+rand(a-n)*(h-2),n%6+1,1,n%2?deep+'96':light+'70')
+ }
+}
+function docks(){
+ for(let i=0;i<2200;i++){
+  const x=rand(i)*480,y=rand(i+8)*270
+  rect(x,y,i%9+2,1,['#226061','#215554','#38706c','#123445'][i%4])
+  if(i%13===0){disk(x,y,4,'#194b42');rect(x-3,y-2,6,3,'#468456');rect(x,y,5,1,'#255752')}
+ }
+ for(const [x,y,w,h] of [[0,85,480,97],[104,21,88,220],[288,21,88,220]]){
+  rect(x-3,y-4,w+6,h+12,'#0e2630')
+  for(let v=y;v<y+h;v+=9)for(let u=x;u<x+w;u+=44){
+   rect(u,v,43,8,rand(u+v)>.56?'#40514a':'#49564c')
+   rect(u,v,42,1,'#727354');rect(u+4,v+4,23,1,'#314842')
+   for(const d of [2,39])rect(u+d,v+2,1,2,'#213538')
+  }
+  for(let u=x;u<x+w;u+=44)for(const v of [y,y+h]){
+   disk(u,v,5,'#1f2931');disk(u,v-1,4,'#886448');disk(u,v-1,2,'#463a36')
+  }
+ }
+ for(let i=0;i<74;i++)turf(rand(260+i)*480,i%2?74:190,6,i)
+ for(let i=0;i<58;i++)turf(i*9,45+i%4,14,i+124)
+}
+function mines(){
+ for(let i=0;i<1360;i++){
+  const x=rand(i+31)*480,y=rand(i+92)*264,h=2+i%14
+  for(let j=-h;j<h;j++){
+   const w=(h-Math.abs(j))*2
+   rect(x-w,y+j,w,1,j<0?'#3a2d59':'#32254e');rect(x,y+j,w,1,j<0?'#463361':'#2d224a')
+  }
+ }
+ for(let i=0;i<12;i++){
+  let x=240,y=138
+  for(let j=0;j<22;j++){
+   const X=x+Math.cos(i*TAU/12)*13+rand(i*111+j)*16-8,Y=y+Math.sin(i*TAU/12)*9+rand(i*666+j)*14-7
+   line(x,y,X,Y,'#1a1736',4);line(x,y,X,Y,'#9253ba88')
+   x=X;y=Y
+  }
+ }
+ for(let i=0;i<34;i++){
+  const x=i<20?i*25:i%2?10:460,y=i<20?i%2?246:61:56+(i-20)*13
+  disk(x,y,15,'#211c39')
+  for(let k=-2;k<=2;k++)mineral(x+k*7,y+Math.abs(k)*2,12+Math.floor(rand(i+k)*25),1)
+ }
+}
+function stationDeck(){
+ tiles(2,52,28)
+ for(const y of [62,184]){
+  rect(0,y,480,36,'#181c2c')
+  for(let x=0;x<480;x+=12){
+   rect(x,y+2,7,32,'#483641');rect(x,y+3,3,30,'#765245')
+   rect(x,y-4,8,2,'#c29853');rect(x,y+38,8,2,'#c29853')
+  }
+  for(let dy of [7,26]){rect(0,y+dy,480,6,ink);rect(0,y+dy,480,3,'#8490a3')}
+ }
+ for(let x=6;x<480;x+=52){
+  rect(x,114,36,45,'#212c40')
+  for(let i=2;i<36;i+=4)rect(x+i,116,2,41,'#34455c')
+ }
+ for(let x=18;x<480;x+=112){
+  rect(x,30,102,22,'#14172b');rect(x+2,31,98,16,'#aa503c')
+  for(let k=0;k<6;k++){rect(x+6+k*15,32,12,10,ink);rect(x+7+k*15,33,10,7,'#479ba5')}
+  rect(x+3,45,96,2,'#dfa156')
+ }
+}
+function furnace(){
+ tiles(3,31,23)
+ for(let j=30;j<245;j++){
+  for(let k of [0,1]){
+   const x=Math.floor(83+302*k+Math.sin(j*.047+k)*29+Math.sin(j*.19)*4)
+   const w=Math.round(12+Math.cos(j*.11)*5+rand(j)*4)
+   rect(x-w-5,j,2*w+10,1,'#21172b')
+   rect(x-w,j,2*w,1,'#a23e2d')
+   rect(x-w+2,j,w,1,'#dd612c');rect(x-w+3,j,2,1,'#ffb544')
+  }
+ }
+ for(let y=42;y<245;y+=47)for(let x of [36,338]){
+  rect(x,y,108,20,'#221e2c')
+  for(let i=3;i<108;i+=6)rect(x+i,y,3,18,'#704139')
+  rect(x,y,108,2,'#ab5c40')
+ }
+ for(let x of [165,315])for(let y of [51,224]){
+  disk(x,y,27,ink);disk(x,y,24,'#824331');disk(x,y,20,'#341e2a')
+  for(let i=-3;i<=3;i++)rect(x-13,y+i*4,27,2,'#e56632')
+  for(let i=-2;i<=2;i++)rect(x+i*6,y-15,3,31,'#492834')
+ }
+}
+function roof(){
+ tiles(4,64,39)
+ for(let i=0;i<36;i++){
+  const x=i*14,y=i%2?218+rand(i)*14:20
+  rect(x,y,13,38,'#0a1a36')
+  for(let j=1;j<36;j+=5)for(let k=2;k<12;k+=4)
+   rect(x+k,y+j,2,2,rand(i+j+k)>.68?'#4bd4d4':'#243455')
+ }
+ for(let x of [62,418])for(let y of [84,187]){
+  disk(x,y,33,'#0e243b');disk(x,y,30,'#437590');disk(x,y,28,'#0a2037')
+  for(let i=0;i<12;i++)rect(x+Math.cos(i*TAU/12)*31,y+Math.sin(i*TAU/12)*31,2,2,'#8abdda')
+ }
+ for(let i=0;i<5;i++){
+  const d=48+i*5
+  ring(240,136,d,'#4cd8f04a')
+  for(let k of [-1,1])line(240+k*d,136,240+k*(d+95),136+i*9-18,'#60e0ff54',2)
+ }
+}
+function nest(){
+ for(let i=0;i<400;i++){
+  const x=rand(i)*480,y=rand(i+14)*270
+  disk(x,y,i%15+4,'#271631');disk(x,y,i%15+2,'#452040')
+ }
+ for(let i=0;i<18;i++){
+  let x=240,y=136
+  for(let k=0;k<24;k++){
+   const a=i*TAU/18+.24*Math.sin(k*.8+i),X=x+Math.cos(a)*13,Y=y+Math.sin(a)*10
+   line(x,y,X,Y,'#20132c',9);line(x,y,X,Y,'#672851',5);line(x,y-2,X,Y-2,'#a93b7055',2)
+   x=X;y=Y
+  }
+ }
+ for(let r=52;r>6;r-=7){disk(240,136,r,'#361533');ring(240,136,r,'#913360')}
+ for(let i=0;i<54;i++){
+  const x=i*27%480,y=i%2?39:235
+  disk(x,y,13,ink);disk(x,y,10,'#862f5c');disk(x,y,7,'#441d45');rect(x-6,y-8,6,2,'#d36888')
+ }
+}
 function island(z){
- const [deep,mid,base,light,accent]=surfaces[z]
- rect(0,0,480,270,deep)
- for(let row=0;row<11;row++){
-  const y=23+row*21
-  for(let col=-1;col<15;col++){
-   const n=180+row*70+col,x=col*36+18*(row%2)
-   rect(x+1,y,35,20,mid);rect(x+2,y,33,1,light+'84')
-   rect(x+1,y+2,1,16,light+'50');rect(x+2,y+18,31,2,deep+'66')
-   if(rand(n)>.38)rect(x+3,y+2,31,15,base+'72')
-   for(let k=0;k<6;k++){
-    const u=x+3+rand(n*7+k)*25,v=y+2+rand(n*17+k)*15
-    rect(u,v,1+k%4,1,k%2?light+'80':deep+'83')
-   }
-   if(rand(n*2)>.78){
-    rect(x+3,y+3,2,2,deep);rect(x+4,y+4,1,1,light)
-    rect(x+31,y+15,2,2,deep)
-   }
-   if(!z&&rand(n+9)>.64)turf(x,y+11,5,n)
-  }
- }
- // 两条检修通道，磨损的实线和缺口给走位提供空间参照。
- for(const y of [67,204]){
-  rect(0,y,480,2,deep+'cd')
-  for(let i=0;i<480;i+=14)rect(i,y+3,10,2,accent+'70')
- }
- for(const x of [46,390])for(const y of [84,168]){
-  rect(x,y,44,19,deep);rect(x+1,y+1,42,16,light)
-  for(let i=0;i<10;i++)rect(x+3+i*4,y+3,3,13,deep)
-  rect(x+2,y+8,40,1,mid)
-  if(!z)turf(x-4,y+6,13,x+y)
- }
- for(let i=0;i<3;i++){
-  ring(240,136,42+i*3,light+'99')
-  for(let j=0;j<10;j++){
-   const a=TAU*j/10
-   rect(239+45*Math.cos(a),135+45*Math.sin(a),3,3,deep)
-  }
- }
- ctx.textAlign='center';ctx.fillStyle=light+'af';ctx.font='bold 31px monospace';ctx.fillText('0'+(z+1),240,145)
- if(z===2)for(let y of [75,181]){
-  for(let x=0;x<480;x+=13)rect(x,y,6,20,'#352b35')
-  for(let j of [1,16]){
-   rect(0,y+j,480,4,deep);rect(0,y+j,480,2,'#6b7382')
-  }
- }
- for(let i=0;i<560;i++){
-  const x=Math.floor(rand(340+i)*480),y=31+Math.floor(rand(402+i)*210)
-  const edgeDist=Math.min(x,480-x,y-31,241-y)
-  if(edgeDist>rand(i+10)*28)continue
-  disk(x,y,Math.floor(rand(i)*8),deep+'aa')
-  if(z===0)turf(x-8,y,6,i)
-  else if(z===1||z===5)mineral(x,y,5+Math.floor(rand(i)*15),z)
-  else rect(x,y,4,2,accent+'88')
- }
- for(const y of [30,233]){
-  rect(0,y,480,11,ink)
-  rect(0,y+2,480,7,'#374055');rect(0,y+3,480,2,'#778095')
-  for(let x=0;x<480;x+=30){
-   rect(x,y,5,11,'#1c1d33');rect(x+1,y+1,2,8,'#53556b')
-  }
-  for(let x=20;x<480;x+=110){
-   beam(x,y-2,36,15);tape(x+3,y+2,30)
-  }
- }
- for(const x of [0,465]){
-  rect(x,30,16,214,ink)
-  for(let j=0;j<3;j++)rect(x+1+j*5,31,4,212,[mid,light,mid][j])
-  for(let y=39;y<245;y+=48){
-   beam(x-1,y,18,14);rect(x+2,y+4,12,5,ink);rect(x+3,y+5,10,2,pigment(z))
-  }
- }
+ rect(0,0,480,270,surfaces[z][0])
+ ;[docks,mines,stationDeck,furnace,roof,nest][z]()
+ rect(0,0,480,270,'#0b132634')
 }
 function backdrop(z,t){
  if(groundZone!==z){
-  island(z)
+  // 生成缓存时不继承镜头震动。
+  ctx.save();ctx.setTransform(2,0,0,2,0,0);island(z);ctx.restore()
   groundCache=document.createElement('canvas')
   groundCache.width=canvas.width;groundCache.height=canvas.height
   groundCache.getContext('2d').drawImage(canvas,0,0);groundZone=z
  }
  ctx.drawImage(groundCache,0,0,480,270)
- const shade=surfaces[z][4]
- for(let i=0;i<32;i++){
-  const x=16+Math.round(rand(i+77)*442),y=232-(rand(i+18)*182+t*(3+i%7))%190
-  rect(x,y,1,i%2+1,shade+'b0')
+ if(s.calm)t=0
+ if(z===4)for(let x of [62,418])for(let y of [84,187]){
+  ctx.save();ctx.translate(x,y);ctx.rotate(t*1.9)
+  for(let i=0;i<6;i++){
+   ctx.rotate(TAU/6);rect(6,-2,18,7,'#2a5872');rect(15,-6,9,4,'#397792')
+  }
+  ctx.restore();disk(x,y,7,ink);ring(x,y,6,'#65bccc')
  }
- if(z===3||z===4)for(const y of [68,205]){
-  for(let i=0;i<16;i++)rect((i*31+t*33)%480,y,9,1,shade)
+ if(z===5){
+  const h=3+Math.floor(11*Math.abs(Math.sin(t*.86)))
+  for(let i=-h;i<=h;i++){
+   const w=Math.round(30*(1-(i/h)**2))
+   rect(240-w,136+i,w*2,1,'#8f325a')
+  }
+  disk(240,136,h,'#c14a76');rect(238,136-h,5,h*2,ink)
  }
- if(z===5||z===4)for(let i=0;i<8;i++){
-  const a=i*TAU/8+t*.5
-  rect(239+45*Math.cos(a),135+45*Math.sin(a),3,3,shade)
+ for(let i=0;i<50;i++){
+  let x=rand(i+77)*480,y=236-(rand(i+18)*187+t*(4+i%9))%206
+  if(z===0){if(y<79||y>196)rect((x+t*8)%480,y,9,1,'#85d7c299')}
+  if(z===1)rect(x,y,2,2,'#d999ff77')
+  if(z===2)rect((i*18+t*23)%480,107+i%2*67,9,1,'#e7b96d70')
+  if(z===3)rect(x,y,1,3,'#ffc755aa')
+  if(z===4)line(x,y,x-3,y+8,'#97d6ff55')
+  if(z===5)rect(x,y,2,2,'#ff89ae66')
  }
- const gloom=ctx.createRadialGradient(240,136,75,240,136,264)
- gloom.addColorStop(0,'#090d1d00');gloom.addColorStop(1,'#090d1d8c')
- ctx.fillStyle=gloom;ctx.fillRect(0,31,480,212)
+ const gloom=ctx.createRadialGradient(240,136,80,240,136,276)
+ gloom.addColorStop(0,'#090d1d00');gloom.addColorStop(1,'#090d1d76')
+ ctx.fillStyle=gloom;ctx.fillRect(0,30,480,214)
 }
 
 </script><script>
@@ -2073,6 +2254,75 @@ function deviceArt(r,t){
    const X=p.x+(p.tx-p.x)*j/6,Y=p.y+(p.ty-p.y)*j/6+(j<6?Math.sin(j*4+t*18)*5:0)
    line(x,y,X,Y,'#ffc24eaa',4);line(x,y,X,Y,'#fff7c8',1)
    x=X;y=Y
+  }
+ }
+}
+
+// 所有轨迹从当前技能的真实端点、相位和剩余时间计算，不改命中判定。
+function weaponFlare(r,t){
+ if(s.calm)return
+ const p=r.trail
+ ctx.save()
+ if(p){
+  const a=Math.atan2(p.ty-p.y,p.tx-p.x)
+  ctx.translate(p.x,p.y);ctx.rotate(a)
+  ctx.globalAlpha=Math.min(1,p.left*6)
+  if(p.blast){
+   const d=Math.hypot(p.ty-p.y,p.tx-p.x)
+   for(let j=-4;j<=4;j++){
+    const y=j*3,u=d-18-rand(j+9)*48
+    line(u,y*.4,d-4,y,'#fa502a99',5)
+    line(u+6,y*.4,d,y,'#fff4a9',1)
+   }
+   for(let j=0;j<14;j++){
+    ctx.save();ctx.translate(d,0);ctx.rotate(j*TAU/14)
+    const x=45-p.left*92
+    line(x,0,x+14*rand(j),0,'#ffd87a',3);rect(x+11,-1,3,2,'#fffde6')
+    ctx.restore()
+   }
+  }else{
+   for(let k of [-1,1]){
+    for(let x=20;x<555;x+=5){
+     const wave=u=>k*Math.sin(u*.086-p.left*37)*12
+     line(x,wave(x),x+5,wave(x+5),k<0?'#83faff':'#72a1ff',2)
+    }
+   }
+   for(let x=25;x<560;x+=71){
+    ctx.beginPath();ctx.ellipse(x,0,4,17,0,0,TAU);ctx.strokeStyle='#c4ffffaa';ctx.stroke()
+   }
+  }
+ }
+ ctx.restore()
+ for(const n of r.kit.nodes){
+  if(n.id===3){
+   for(let i=0;i<6;i++){
+    ctx.save();ctx.translate(n.x,n.y);ctx.rotate(t*.2+i*TAU/6)
+    const length=n.radius*.83
+    line(0,0,length,0,'#72c7ffaa',3);line(0,0,length,0,'#e6fcff')
+    for(let k of [-1,1])for(let j of [.43,.65])line(j*length,0,(j+.19)*length,9*k,'#cef9ff',2)
+    ctx.restore()
+   }
+  }
+  if(n.id===4){
+   const count=n.orbit.length
+   for(let i=0;i<count;i++){
+    const a=r.elapsed*6+i*TAU/count
+    for(let j=0;j<5;j++){
+     ctx.beginPath();ctx.arc(r.x,r.y,36,a-(j+1)*.14,a-j*.14)
+     ctx.strokeStyle=['#ffefdd','#ff95cb','#ff54a7cc','#ef328777','#a5357c55'][j]
+     ctx.lineWidth=5-j;ctx.stroke()
+    }
+   }
+  }
+  if(n.id===5){
+   const cx=n.x,cy=n.y-17
+   for(let j=0;j<3;j++){
+    const a=t*5+j*TAU/3
+    const x=cx+Math.cos(a)*15,y=cy+Math.sin(a)*9
+    line(cx,cy,x,y,'#ffde6977',2);gemMark(x,y,3,'#ffa83d');gemMark(x,y,1,'white')
+   }
+   ctx.save();ctx.setLineDash([6,3]);ctx.lineDashOffset=-t*25
+   ctx.beginPath();ctx.ellipse(cx,cy,16,10,0,0,TAU);ctx.strokeStyle='#ffe899';ctx.stroke();ctx.restore()
   }
  }
 }
@@ -2350,6 +2600,7 @@ function machine(){
  const fast=g.stat(9)>5
  const cycle=busy?(fast?t%1:phase):0
  const recent=shipments.filter(b=>!b.lane&&!b.pack&&clock-b.at<.94)
+ if(s.plant)annex()
  if(s.plant)auxiliaryLine(t,shipments.filter(b=>b.lane||b.pack))
  // 进料、冲压、装箱
  beam(118,121,74,72);rect(126,133,58,51,'#101528')
@@ -2477,6 +2728,89 @@ function assemblyArt(state){
  }
 }
 
+// 全景和主页使用同一套像素机械。转速、库存、机械臂行程分别读取生产进度。
+function equipment(c,i,X,Y,scale){
+ c.save();c.translate(X,Y);c.scale(scale,scale)
+ const fill=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
+ const plate=(x,y,w,h,color)=>{fill(x,y,w,h,ink);fill(x+2,y+2,w-4,h-5,color);fill(x+2,y+2,w-4,2,'#ffffff55')}
+ const lamp=[gold,aqua,'#f1a5fa'][i],up=s.bays[i]
+ const running=[s.stock.some(Boolean),s.recipe&&(s.billet>=4||s.parts===3)&&s.items[systems.target(s)]<6,s.relay][i]
+ const t=s.calm?0:clock
+ plate(1,63,96,12,steel)
+ for(let j=0;j<10;j++)fill(5+j*9+(running?t*22%8:0),65,5,3,edge)
+ if(i>=s.plant){
+  for(let j=0;j<11;j++)fill(6+8*j,29,4,2,'#8697b6')
+  for(let x of [6,90])for(let y=29;y<62;y+=6)fill(x,y,2,3,edge)
+  fill(46,38,6,16,edge);fill(41,43,16,6,edge)
+  c.restore();return
+ }
+ for(let x of [9,79]){plate(x,19,10,46,steel);fill(x+2,29,4,20,edge)}
+ if(i===0){
+  plate(12,14,74,14,'#be6b32')
+  for(let j=0;j<8;j++)fill(19+j*8,19,4,4,up||j<4?gold:ink)
+  for(let x of [31,66]){
+   plate(x-14,30,30,32,'#9a5341')
+   for(let n=0;n<8;n++){
+    const a=n*TAU/8+(running?t*(up?6:3):0)
+    fill(x+Math.cos(a)*9-2,43+Math.sin(a)*9,5,5,up?'#ffd882':'#b3a7b2')
+   }
+   plate(x-3,41,8,10,steel)
+  }
+  if(up)for(let x of [22,57]){plate(x,4,20,13,'#cf6040');fill(x+4,9,12,3,gold)}
+ }else if(i===1){
+  plate(6,12,86,13,'#217783')
+  for(let j=0;j<3;j++){
+   plate(23+j*18,45,15,19,steel)
+   fill(27+j*18,59-s.items[j]*2,7,s.items[j]*2,['#ff7784','#92caff',gold][j])
+   fill(29+j*18,16,7,4,j<s.parts?aqua:ink)
+  }
+  for(let x of up?[32,66]:[49]){
+   const drop=running?Math.round(11*g.machineTime*4):0
+   fill(x-3,24,6,9+drop,edge);plate(x-11,29+drop,22,10,'#189999')
+   for(const d of [-9,6])fill(x+d,36+drop,3,5,aqua)
+  }
+  if(up){plate(32,3,34,11,steel);fill(36,6,26,3,aqua)}
+ }else{
+  plate(14,20,70,45,'#714989');plate(8,16,82,10,steel)
+  for(let j=0;j<3;j++){
+   plate(20+20*j,30,18,29,steel)
+   fill(23+20*j,34,12,20,ink)
+   if(j<s.crates){fill(23+j*20,40,12,14,'#dd723c');fill(28+j*20,40,3,12,gold)}
+  }
+  const x=up?46+Math.sin(t*2)*19:47,y=up?3+3*Math.sin(t*4):10
+  plate(x-12,y,24,11,up?'#cb68a5':edge)
+  for(const d of [-18,18]){fill(x+d-7,y,15,2,up?lamp:steel);fill(x+d-1,y,3,7,edge)}
+  fill(x-4,y+4,8,2,running?aqua:ink)
+ }
+ fill(11,57,5,4,running?lamp:'#914767')
+ c.restore()
+}
+function annex(){
+ equipment(ctx,0,40,94,.8)
+ if(s.plant>=2)equipment(ctx,1,111,42,.77)
+ if(s.plant>=3)equipment(ctx,2,171,36,.63)
+}
+function workshopView(i){
+ const [name,cost,desc]=systems.bays[i]
+ const list=systems.bays.map(([n],j)=>'<button class="'+(i===j?'active':'')+'" data-do="bay'+j+'">'+(s.bays[j]?'★ ':'0'+(j+1)+' ')+n+'</button>').join('')
+ const action=i>=s.plant?btn('plant','先扩建到 '+(i+1)+' 级'):s.bays[i]?btn(['plant','assembly','packing'][i],'生产设置'):btn('install'+i,'安装 '+money(cost),'primary')
+ show('全景车间 · '+s.bays.reduce((a,b)=>a+b,0)+' / 3','<canvas id="workshop" width="480" height="120"></canvas><div class="choices">'+list+'</div><p id="telemetry"></p><div class="contract">'+name+'　·　'+desc+(i===2&&!s.relay?'　·　需在扩建页开启自动转运':'')+'</div>',btn('back','返回车间')+btn('plant','扩建')+action)
+ const view=$('#workshop')
+ view.onclick=e=>workshopView(Math.min(2,Math.floor(e.offsetX*3/view.clientWidth)))
+ drawWorkshop()
+}
+function drawWorkshop(){
+ const panel=$('#workshop'),c=panel.getContext('2d')
+ c.imageSmoothingEnabled=false
+ c.fillStyle='#10152b';c.fillRect(0,0,480,120)
+ for(let j=0;j<3;j++){
+  c.fillStyle='#222c44';c.fillRect(j*160+3,4,154,111)
+  for(let k=0;k<5;k++){c.fillStyle='#161f36';c.fillRect(j*160+4,8+k*21,152,3)}
+  equipment(c,j,j*160+12,8,1.4)
+ }
+ $('#telemetry').textContent=money(s.cash)+'　·　副线 '+g.auxRate()+'/秒　·　零件 '+s.parts+'/3　·　联装箱 '+s.crates+'/3'
+}
+
 </script><script>
 // 每个触点独立持有一种操作，避免放开技能时同时松开摇杆或准星。
 const pad=(()=>{
@@ -2549,7 +2883,8 @@ const num=n=>n.toLocaleString('en-US'), money=n=>'◈ '+num(n)
 let failed=false,protectedSave=false
 function read(){
  try{
-  const s=localStorage.getItem(key)
+  const s=window.desktopGame?desktopGame.read():localStorage.getItem(key)
+  if(s===false)throw Error()
   if(!s)return fresh()
   return validated(s)
  }catch{failed=true;protectedSave=true;return fresh()}
@@ -2557,8 +2892,11 @@ function read(){
 const g=new Game(read(),eventFx),s=g.s
 function save(){
  if(protectedSave)return
- try{localStorage.setItem(key,JSON.stringify(s))}
- catch{if(!failed)toast('浏览器禁止存档，本次进度仅在当前页面保留');failed=true}
+ try{
+  if(window.desktopGame){if(!desktopGame.write(JSON.stringify(s)))throw Error()}
+  else localStorage.setItem(key,JSON.stringify(s))
+ }
+ catch{if(!failed)toast('自动存档失败，本次进度仅在当前页面保留');failed=true}
 }
 let lastBounce=0,noticeTime=0,audio,beat=0
 function toast(text,seconds=1.6){
@@ -2654,7 +2992,7 @@ function economy(){
  const stock=s.stock.reduce((a,b)=>a+b,0)
  const eta=stock?'清空约 '+Math.ceil(stock/(g.stat(9)+g.auxRate()))+' 秒':'精炼售价 '+g.stat(8)+'%'
  const factory=$('#factory')
- if(!factory.children.length)factory.innerHTML='<div class="line"><span><strong>●</strong>　回收车间</span><span id="stock"></span><span id="rate" class="gold"></span><button id="tools" data-do="designs"></button>'+btn('line','生产明细')+'</div><small></small>'
+ if(!factory.children.length)factory.innerHTML='<div class="line"><span><strong>●</strong>　回收车间</span><span id="stock"></span><span id="rate" class="gold"></span><button id="tools" data-do="designs"></button>'+btn('bay0','全景')+btn('line','明细')+'</div><small></small>'
  $('#stock').textContent='待加工　'+num(stock)+' 件'
  $('#rate').textContent=(g.stat(9)+g.auxRate())+' 件 / 秒'
  $('#tools').textContent='⚙ '+toolLabel()
@@ -2683,7 +3021,7 @@ function guide(start=false){
 function report(r){
  if(r.contract?.trek){
   const c=r.contract
-  show('远征 '+c.leg+'/3 · '+systems.names[c.leg]+(r.clear?'成功':'撤回'),'<p>'+(r.clear?(c.leg===3?(s.branch?'★ '+branches[s.branch]+' · '+builds.mastery[s.branch]:'整轮完成，下一轮路线和强度已更新。'):'选择下一段强化，可在出发前换装。'):'保留已完成的路段和强化，可再次挑战本段。')+'</p>'+breakdown(r),btn('back','返回车间')+btn('trek','远征路线','primary'))
+  show('远征 '+c.leg+'/3 · '+systems.names[c.leg]+(r.clear?'成功':'撤回'),'<p>'+(r.clear?(c.leg===3?(s.branch?'★ '+branches[s.branch]+' · '+builds.mastery[s.branch]:'整轮完成，下一轮路线和强度已更新。'):'选择下一段强化，可在出发前换装。'):'保留已完成的路段和强化，可再次挑战本段。')+'</p>'+relicRack(r.charms)+breakdown(r),btn('back','返回车间')+btn('trek','远征路线','primary'))
   return
  }
  if(r.contract){
@@ -2772,7 +3110,7 @@ function ledger(){
  panel.innerHTML='<div class="line"><strong>'+state+'</strong>累计 '+money(s.sales)+'</div>'+rows+'<p>本次打开游戏 · 最近三批成交</p><div class="receipts">'+(receipts||'等待首批出货')+'</div>'
 }
 function options(){
- show('设置与记录','<p>总击倒 '+num(s.kills)+'　·　最佳连击 '+s.best+'　·　出勤 '+s.runs+' 次</p><p>自动保存到当前浏览器。关卡中关闭页面会丢失本班收获。</p>',btn('mute',s.muted?'开启声音':'关闭声音')+btn('calm',s.calm?'恢复特效':'减少特效')+btn('export','导出')+btn('import','导入')+btn('reset','重置存档')+btn('back','返回','primary'))
+ show('设置与记录','<p>总击倒 '+num(s.kills)+'　·　最佳连击 '+s.best+'　·　出勤 '+s.runs+' 次</p><p>'+(window.desktopGame?'本地存档 · F11 或 Alt + Enter 切换全屏。':'自动保存到当前浏览器。')+'出勤中退出会丢失本班收获。</p>',(window.desktopGame?btn('fullscreen','切换全屏')+btn('quit','退出游戏'):'')+btn('mute',s.muted?'开启声音':'关闭声音')+btn('calm',s.calm?'恢复特效':'减少特效')+btn('export','导出')+btn('import','导入')+btn('reset','重置存档')+btn('back','返回','primary'))
 }
 function act(a){
  if(!audio&&window.AudioContext){try{audio=new AudioContext()}catch{audio=null}}
@@ -2800,6 +3138,14 @@ function act(a){
   if(!canBuild(id))return toast('主炮、副武器或核心尚未解锁')
   s.branch=id;s.tool=w.tool;s.mod=w.mod;base();toast('已装配 '+w.name+' · 双联动',1.3);return
  }
+ if(a.startsWith('bay'))return workshopView(+a.slice(3))
+ if(a.startsWith('install')){
+  const i=+a.slice(7)
+  if(g.installBay(i)){save();economy();workshopView(i)}
+  else toast('请检查扩建等级和可用资金')
+  return
+ }
+ if(a.startsWith('take')){if(relics.take(s,+a.slice(4))){save();trekPanel()}return}
  if(a==='mixes')return mixPanel()
  if(a.startsWith('hybrid')){
   const m=builds.mixes[+a.slice(6)]
@@ -2853,6 +3199,8 @@ function act(a){
   if(!g.expand())return toast('还差 '+money(g.expansion()-s.cash))
   cards();save();plantPanel();tone(390,1410,.35);break
  case 'relay':if(s.plant===3){s.relay=!s.relay;save();plantPanel()}break
+ case 'fullscreen':window.desktopGame?.toggle();break
+ case 'quit':save();window.desktopGame?.quit();break
  case 'options':options();break
  case 'designs':designs();break
  case 'mute':s.muted=!s.muted;save();options();break
@@ -2956,6 +3304,7 @@ function loop(now){
    if(running)belt+=dt*Math.min(4,g.stat(9))
    if(shipments.some(b=>!b.pack&&!b.lane&&clock-b.at<.94))beltOut+=dt*2.83
    if(frame%2===0){sky(clock,s.stage);machine()}
+   if(frame%2===0&&!modal.hidden&&$('#workshop'))drawWorkshop()
    if(frame%6===0&&!modal.hidden&&$('#packing'))packStatus()
    if(frame%3===0&&!modal.hidden&&$('#assemblyState'))assemblyStatus()
    if(sale||prior!==s.reserve){economy();ledger();plantStatus();officeStatus()}
@@ -3036,7 +3385,7 @@ function plantPanel(){
  const more=['增加主线一半产能，解锁自动分流和备弹。','副线提速至与主线相同。','货舱满载时自动转运前半舱，冷却 8 秒。']
  const build=s.plant===3?btn('relay','满仓自动转运　'+(s.relay?'已开启':'已关闭'),s.relay?'active':''):btn('expand','建造 '+names[s.plant]+'　'+money(g.expansion()),'primary')
  const policy=s.plant?'<div class="choices">'+['积压优先','高价优先','自动备弹','智能分拣'].map((n,i)=>btn('policy'+i,n,i===s.policy?'active':'')).join('')+'</div><p>'+['优先出售数量最多的原料。','优先出售单价最高的原料。','副线用积压原料一比一备弹，不计销量。备满后恢复出售。','优先用最便宜的原料备弹，满 8 发自动改卖高价货。'][s.policy]+'</p>':''
- show('车间扩建　'+s.plant+' / 3','<p id="plantState"></p>'+names.map((n,i)=>'<div class="facility '+(i<s.plant?'built':'')+'"><b>0'+(i+1)+'　'+n+'</b><span>'+more[i]+'</span></div>').join('')+policy+'<p>主线 '+g.stat(9)+' 件/秒　+　副线 '+g.auxRate()+' 件/秒。备弹下次出勤自动装填为当地回收弹，未用完的备弹不跨班。</p>',build+btn('line','生产明细')+btn('back','返回'))
+ show('车间扩建　'+s.plant+' / 3','<p id="plantState"></p>'+names.map((n,i)=>'<div class="facility '+(i<s.plant?'built':'')+'"><b>0'+(i+1)+'　'+n+'</b><span>'+more[i]+'</span></div>').join('')+policy+'<p>主线 '+g.stat(9)+' 件/秒　+　副线 '+g.auxRate()+' 件/秒。备弹下次出勤自动装填为当地回收弹，未用完的备弹不跨班。</p>',build+btn('bay0','全景车间')+btn('line','生产明细')+btn('back','返回'))
  plantStatus()
 }
 const departments=['火力','精炼','物流']
@@ -3104,7 +3453,7 @@ function trekPanel(){
  const perks=systems.perks.slice(1).map((name,i)=>'<button data-do="perk'+(i+1)+'" '+(pick&&!s.buffs.includes(i+1)?'':'disabled')+' class="'+(s.buffs.includes(i+1)?'active':'')+'">'+name+'</button>').join('')
  const stars=s.mastery.reduce((a,b)=>a+b,0)
  const info='<p><em>武器专精 '+stars+'/5</em>　'+(s.branch?(s.mastery[s.branch-1]?'已获':'斩首通关解锁')+' · '+builds.mastery[s.branch]:'装配进化武器后完成斩首可解锁专精')+'</p>'
- show('轮换远征 · 第 '+(s.clears+1)+' 轮','<div class="choices">'+route+'</div>'+incident+'<div class="contract"><b>'+goals[c.leg]+'　·　'+c.time+' 秒　·　'+money(c.bonus)+'</b><small>强度 '+c.tier+' / 24　·　斩首纪录 '+(s.record?(s.record/1000).toFixed(2)+' 秒':'暂无')+'</small></div><p>'+(pick?'选择一项本轮强化，选定后不可更换。':'完成前两段各选一次强化，整轮结束后重置。')+'</p><div class="choices perks">'+perks+'</div><p>'+branches[s.branch]+'　·　'+toolLabel()+'　·　'+(s.packMode&&s.crates?'联装箱 × '+s.crates:s.supply?systems.supplies[s.supply]+' × '+s.items[s.supply-1]:'无补给')+'</p>'+info+'<small>撤回保留已完成的路段。每轮轮换区域，强度随通关轮数和深层合约层数提升。</small>',btn('back','返回')+btn('evolve','调整流派')+btn('assembly','装配')+(pick?'':btn('depart','出发 ▶','primary')))
+ show('轮换远征 · 第 '+(s.clears+1)+' 轮','<div class="choices">'+route+'</div>'+incident+draftPanel()+'<div class="contract"><b>'+goals[c.leg]+'　·　'+c.time+' 秒　·　'+money(c.bonus)+'</b><small>强度 '+c.tier+' / 24　·　斩首纪录 '+(s.record?(s.record/1000).toFixed(2)+' 秒':'暂无')+'</small></div><p>'+(pick?'选择一项本轮强化，选定后不可更换。':'完成前两段各选一次强化，整轮结束后重置。')+'</p><div class="choices perks">'+perks+'</div><p>'+branches[s.branch]+'　·　'+toolLabel()+'　·　'+(s.packMode&&s.crates?'联装箱 × '+s.crates:s.supply?systems.supplies[s.supply]+' × '+s.items[s.supply-1]:'无补给')+'</p>'+info+'<small>撤回保留已完成的路段。每轮轮换区域，强度随通关轮数和深层合约层数提升。</small>',btn('back','返回')+btn('evolve','调整流派')+btn('assembly','装配')+(pick?'':btn('depart',s.relics[s.trek]?'出发 ▶':'跳过遗物出发','primary')))
 }
 
 function available(m){
@@ -3127,6 +3476,28 @@ function packStatus(){
  const missing=s.items.findIndex(n=>n<=s.keep)
  const status=!s.packMode?'停机':s.crates===3?'仓满待发':missing<0?'合装中':'等待'+systems.supplies[missing+1]
  $('#packing').innerHTML='<div class="assembly">'+s.items.map((n,i)=>'<b>'+systems.supplies[i+1]+'<br>'+n+' / 6</b>').join('')+' → <em>联装箱<br>'+s.crates+' / 3</em></div><p>'+status+'　·　累计 '+s.batches+' 箱　·　'+(s.recipe===4?'轮产中':'未开轮产')+'</p>'
+}
+
+function relicIcon(id){
+ const x=(id-1)%3,y=relics.family(id)
+ return '<i class="relicIcon" style="background-position:'+x*50+'% '+y*50+'%"></i>'
+}
+function relicRack(ids){
+ const levels=relics.counts(ids)
+ return '<div class="relicRack">'+ids.filter(Boolean).map(id=>'<span>'+relicIcon(id)+relics.names[id][0]+'</span>').join('')+
+  levels.map((n,i)=>{
+   const [name,color,two,three]=relics.families[i]
+   return n>=2?'<small style="color:'+color+'">'+name+' ×'+n+'　'+two+(n===3?' · '+three:'')+'</small>':''
+  }).join('')+'</div>'
+}
+function draftPanel(){
+ if(s.relics[s.trek])return relicRack(s.relics)
+ const levels=relics.counts(s.relics)
+ const tiles=s.offer.map((id,i)=>{
+  const [name,color,two,three]=relics.families[i],n=levels[i]
+  return '<button class="artifact" style="--tint:'+color+'" data-do="take'+i+'">'+relicIcon(id)+'<b>'+name+' · '+relics.names[id][0]+'</b><small>'+relics.names[id][1]+'</small><small class="'+(n>=1?'on':'')+'">② '+two+'</small><small class="'+(n===2?'on':'')+'">③ '+three+'</small></button>'
+ }).join('')
+ return relicRack(s.relics)+'<div class="draft">'+tiles+'</div><small>本段任选一件，选择后锁定至本轮结束。凑齐同系 2 / 3 件追加效果。</small>'
 }
 
 </script>

@@ -26,100 +26,177 @@ function mineral(x,y,h,z){
   if(j<h*.55)rect(u-w,y-h+j,2,1,colors[2])
  }
 }
+// 地貌全部画在战斗层下方，使用坐标噪声，重绘不改变出怪随机数。
+function tiles(z,w,h){
+ const [deep,mid,base,light]=surfaces[z]
+ for(let j=0;j<270;j+=h)for(let i=-w;i<480;i+=w){
+  const x=i+(j/h%2)*Math.floor(w/2),a=i+377*j
+  rect(x+1,j+1,w-1,h-1,rand(a)>.74?base:mid)
+  rect(x+2,j+1,w-4,1,light+'99')
+  for(let n=0;n<8;n++)rect(x+rand(a+n)*(w-9),j+rand(a-n)*(h-2),n%6+1,1,n%2?deep+'96':light+'70')
+ }
+}
+function docks(){
+ for(let i=0;i<2200;i++){
+  const x=rand(i)*480,y=rand(i+8)*270
+  rect(x,y,i%9+2,1,['#226061','#215554','#38706c','#123445'][i%4])
+  if(i%13===0){disk(x,y,4,'#194b42');rect(x-3,y-2,6,3,'#468456');rect(x,y,5,1,'#255752')}
+ }
+ for(const [x,y,w,h] of [[0,85,480,97],[104,21,88,220],[288,21,88,220]]){
+  rect(x-3,y-4,w+6,h+12,'#0e2630')
+  for(let v=y;v<y+h;v+=9)for(let u=x;u<x+w;u+=44){
+   rect(u,v,43,8,rand(u+v)>.56?'#40514a':'#49564c')
+   rect(u,v,42,1,'#727354');rect(u+4,v+4,23,1,'#314842')
+   for(const d of [2,39])rect(u+d,v+2,1,2,'#213538')
+  }
+  for(let u=x;u<x+w;u+=44)for(const v of [y,y+h]){
+   disk(u,v,5,'#1f2931');disk(u,v-1,4,'#886448');disk(u,v-1,2,'#463a36')
+  }
+ }
+ for(let i=0;i<74;i++)turf(rand(260+i)*480,i%2?74:190,6,i)
+ for(let i=0;i<58;i++)turf(i*9,45+i%4,14,i+124)
+}
+function mines(){
+ for(let i=0;i<1360;i++){
+  const x=rand(i+31)*480,y=rand(i+92)*264,h=2+i%14
+  for(let j=-h;j<h;j++){
+   const w=(h-Math.abs(j))*2
+   rect(x-w,y+j,w,1,j<0?'#3a2d59':'#32254e');rect(x,y+j,w,1,j<0?'#463361':'#2d224a')
+  }
+ }
+ for(let i=0;i<12;i++){
+  let x=240,y=138
+  for(let j=0;j<22;j++){
+   const X=x+Math.cos(i*TAU/12)*13+rand(i*111+j)*16-8,Y=y+Math.sin(i*TAU/12)*9+rand(i*666+j)*14-7
+   line(x,y,X,Y,'#1a1736',4);line(x,y,X,Y,'#9253ba88')
+   x=X;y=Y
+  }
+ }
+ for(let i=0;i<34;i++){
+  const x=i<20?i*25:i%2?10:460,y=i<20?i%2?246:61:56+(i-20)*13
+  disk(x,y,15,'#211c39')
+  for(let k=-2;k<=2;k++)mineral(x+k*7,y+Math.abs(k)*2,12+Math.floor(rand(i+k)*25),1)
+ }
+}
+function stationDeck(){
+ tiles(2,52,28)
+ for(const y of [62,184]){
+  rect(0,y,480,36,'#181c2c')
+  for(let x=0;x<480;x+=12){
+   rect(x,y+2,7,32,'#483641');rect(x,y+3,3,30,'#765245')
+   rect(x,y-4,8,2,'#c29853');rect(x,y+38,8,2,'#c29853')
+  }
+  for(let dy of [7,26]){rect(0,y+dy,480,6,ink);rect(0,y+dy,480,3,'#8490a3')}
+ }
+ for(let x=6;x<480;x+=52){
+  rect(x,114,36,45,'#212c40')
+  for(let i=2;i<36;i+=4)rect(x+i,116,2,41,'#34455c')
+ }
+ for(let x=18;x<480;x+=112){
+  rect(x,30,102,22,'#14172b');rect(x+2,31,98,16,'#aa503c')
+  for(let k=0;k<6;k++){rect(x+6+k*15,32,12,10,ink);rect(x+7+k*15,33,10,7,'#479ba5')}
+  rect(x+3,45,96,2,'#dfa156')
+ }
+}
+function furnace(){
+ tiles(3,31,23)
+ for(let j=30;j<245;j++){
+  for(let k of [0,1]){
+   const x=Math.floor(83+302*k+Math.sin(j*.047+k)*29+Math.sin(j*.19)*4)
+   const w=Math.round(12+Math.cos(j*.11)*5+rand(j)*4)
+   rect(x-w-5,j,2*w+10,1,'#21172b')
+   rect(x-w,j,2*w,1,'#a23e2d')
+   rect(x-w+2,j,w,1,'#dd612c');rect(x-w+3,j,2,1,'#ffb544')
+  }
+ }
+ for(let y=42;y<245;y+=47)for(let x of [36,338]){
+  rect(x,y,108,20,'#221e2c')
+  for(let i=3;i<108;i+=6)rect(x+i,y,3,18,'#704139')
+  rect(x,y,108,2,'#ab5c40')
+ }
+ for(let x of [165,315])for(let y of [51,224]){
+  disk(x,y,27,ink);disk(x,y,24,'#824331');disk(x,y,20,'#341e2a')
+  for(let i=-3;i<=3;i++)rect(x-13,y+i*4,27,2,'#e56632')
+  for(let i=-2;i<=2;i++)rect(x+i*6,y-15,3,31,'#492834')
+ }
+}
+function roof(){
+ tiles(4,64,39)
+ for(let i=0;i<36;i++){
+  const x=i*14,y=i%2?218+rand(i)*14:20
+  rect(x,y,13,38,'#0a1a36')
+  for(let j=1;j<36;j+=5)for(let k=2;k<12;k+=4)
+   rect(x+k,y+j,2,2,rand(i+j+k)>.68?'#4bd4d4':'#243455')
+ }
+ for(let x of [62,418])for(let y of [84,187]){
+  disk(x,y,33,'#0e243b');disk(x,y,30,'#437590');disk(x,y,28,'#0a2037')
+  for(let i=0;i<12;i++)rect(x+Math.cos(i*TAU/12)*31,y+Math.sin(i*TAU/12)*31,2,2,'#8abdda')
+ }
+ for(let i=0;i<5;i++){
+  const d=48+i*5
+  ring(240,136,d,'#4cd8f04a')
+  for(let k of [-1,1])line(240+k*d,136,240+k*(d+95),136+i*9-18,'#60e0ff54',2)
+ }
+}
+function nest(){
+ for(let i=0;i<400;i++){
+  const x=rand(i)*480,y=rand(i+14)*270
+  disk(x,y,i%15+4,'#271631');disk(x,y,i%15+2,'#452040')
+ }
+ for(let i=0;i<18;i++){
+  let x=240,y=136
+  for(let k=0;k<24;k++){
+   const a=i*TAU/18+.24*Math.sin(k*.8+i),X=x+Math.cos(a)*13,Y=y+Math.sin(a)*10
+   line(x,y,X,Y,'#20132c',9);line(x,y,X,Y,'#672851',5);line(x,y-2,X,Y-2,'#a93b7055',2)
+   x=X;y=Y
+  }
+ }
+ for(let r=52;r>6;r-=7){disk(240,136,r,'#361533');ring(240,136,r,'#913360')}
+ for(let i=0;i<54;i++){
+  const x=i*27%480,y=i%2?39:235
+  disk(x,y,13,ink);disk(x,y,10,'#862f5c');disk(x,y,7,'#441d45');rect(x-6,y-8,6,2,'#d36888')
+ }
+}
 function island(z){
- const [deep,mid,base,light,accent]=surfaces[z]
- rect(0,0,480,270,deep)
- for(let row=0;row<11;row++){
-  const y=23+row*21
-  for(let col=-1;col<15;col++){
-   const n=180+row*70+col,x=col*36+18*(row%2)
-   rect(x+1,y,35,20,mid);rect(x+2,y,33,1,light+'84')
-   rect(x+1,y+2,1,16,light+'50');rect(x+2,y+18,31,2,deep+'66')
-   if(rand(n)>.38)rect(x+3,y+2,31,15,base+'72')
-   for(let k=0;k<6;k++){
-    const u=x+3+rand(n*7+k)*25,v=y+2+rand(n*17+k)*15
-    rect(u,v,1+k%4,1,k%2?light+'80':deep+'83')
-   }
-   if(rand(n*2)>.78){
-    rect(x+3,y+3,2,2,deep);rect(x+4,y+4,1,1,light)
-    rect(x+31,y+15,2,2,deep)
-   }
-   if(!z&&rand(n+9)>.64)turf(x,y+11,5,n)
-  }
- }
- // 两条检修通道，磨损的实线和缺口给走位提供空间参照。
- for(const y of [67,204]){
-  rect(0,y,480,2,deep+'cd')
-  for(let i=0;i<480;i+=14)rect(i,y+3,10,2,accent+'70')
- }
- for(const x of [46,390])for(const y of [84,168]){
-  rect(x,y,44,19,deep);rect(x+1,y+1,42,16,light)
-  for(let i=0;i<10;i++)rect(x+3+i*4,y+3,3,13,deep)
-  rect(x+2,y+8,40,1,mid)
-  if(!z)turf(x-4,y+6,13,x+y)
- }
- for(let i=0;i<3;i++){
-  ring(240,136,42+i*3,light+'99')
-  for(let j=0;j<10;j++){
-   const a=TAU*j/10
-   rect(239+45*Math.cos(a),135+45*Math.sin(a),3,3,deep)
-  }
- }
- ctx.textAlign='center';ctx.fillStyle=light+'af';ctx.font='bold 31px monospace';ctx.fillText('0'+(z+1),240,145)
- if(z===2)for(let y of [75,181]){
-  for(let x=0;x<480;x+=13)rect(x,y,6,20,'#352b35')
-  for(let j of [1,16]){
-   rect(0,y+j,480,4,deep);rect(0,y+j,480,2,'#6b7382')
-  }
- }
- for(let i=0;i<560;i++){
-  const x=Math.floor(rand(340+i)*480),y=31+Math.floor(rand(402+i)*210)
-  const edgeDist=Math.min(x,480-x,y-31,241-y)
-  if(edgeDist>rand(i+10)*28)continue
-  disk(x,y,Math.floor(rand(i)*8),deep+'aa')
-  if(z===0)turf(x-8,y,6,i)
-  else if(z===1||z===5)mineral(x,y,5+Math.floor(rand(i)*15),z)
-  else rect(x,y,4,2,accent+'88')
- }
- for(const y of [30,233]){
-  rect(0,y,480,11,ink)
-  rect(0,y+2,480,7,'#374055');rect(0,y+3,480,2,'#778095')
-  for(let x=0;x<480;x+=30){
-   rect(x,y,5,11,'#1c1d33');rect(x+1,y+1,2,8,'#53556b')
-  }
-  for(let x=20;x<480;x+=110){
-   beam(x,y-2,36,15);tape(x+3,y+2,30)
-  }
- }
- for(const x of [0,465]){
-  rect(x,30,16,214,ink)
-  for(let j=0;j<3;j++)rect(x+1+j*5,31,4,212,[mid,light,mid][j])
-  for(let y=39;y<245;y+=48){
-   beam(x-1,y,18,14);rect(x+2,y+4,12,5,ink);rect(x+3,y+5,10,2,pigment(z))
-  }
- }
+ rect(0,0,480,270,surfaces[z][0])
+ ;[docks,mines,stationDeck,furnace,roof,nest][z]()
+ rect(0,0,480,270,'#0b132634')
 }
 function backdrop(z,t){
  if(groundZone!==z){
-  island(z)
+  // 生成缓存时不继承镜头震动。
+  ctx.save();ctx.setTransform(2,0,0,2,0,0);island(z);ctx.restore()
   groundCache=document.createElement('canvas')
   groundCache.width=canvas.width;groundCache.height=canvas.height
   groundCache.getContext('2d').drawImage(canvas,0,0);groundZone=z
  }
  ctx.drawImage(groundCache,0,0,480,270)
- const shade=surfaces[z][4]
- for(let i=0;i<32;i++){
-  const x=16+Math.round(rand(i+77)*442),y=232-(rand(i+18)*182+t*(3+i%7))%190
-  rect(x,y,1,i%2+1,shade+'b0')
+ if(s.calm)t=0
+ if(z===4)for(let x of [62,418])for(let y of [84,187]){
+  ctx.save();ctx.translate(x,y);ctx.rotate(t*1.9)
+  for(let i=0;i<6;i++){
+   ctx.rotate(TAU/6);rect(6,-2,18,7,'#2a5872');rect(15,-6,9,4,'#397792')
+  }
+  ctx.restore();disk(x,y,7,ink);ring(x,y,6,'#65bccc')
  }
- if(z===3||z===4)for(const y of [68,205]){
-  for(let i=0;i<16;i++)rect((i*31+t*33)%480,y,9,1,shade)
+ if(z===5){
+  const h=3+Math.floor(11*Math.abs(Math.sin(t*.86)))
+  for(let i=-h;i<=h;i++){
+   const w=Math.round(30*(1-(i/h)**2))
+   rect(240-w,136+i,w*2,1,'#8f325a')
+  }
+  disk(240,136,h,'#c14a76');rect(238,136-h,5,h*2,ink)
  }
- if(z===5||z===4)for(let i=0;i<8;i++){
-  const a=i*TAU/8+t*.5
-  rect(239+45*Math.cos(a),135+45*Math.sin(a),3,3,shade)
+ for(let i=0;i<50;i++){
+  let x=rand(i+77)*480,y=236-(rand(i+18)*187+t*(4+i%9))%206
+  if(z===0){if(y<79||y>196)rect((x+t*8)%480,y,9,1,'#85d7c299')}
+  if(z===1)rect(x,y,2,2,'#d999ff77')
+  if(z===2)rect((i*18+t*23)%480,107+i%2*67,9,1,'#e7b96d70')
+  if(z===3)rect(x,y,1,3,'#ffc755aa')
+  if(z===4)line(x,y,x-3,y+8,'#97d6ff55')
+  if(z===5)rect(x,y,2,2,'#ff89ae66')
  }
- const gloom=ctx.createRadialGradient(240,136,75,240,136,264)
- gloom.addColorStop(0,'#090d1d00');gloom.addColorStop(1,'#090d1d8c')
- ctx.fillStyle=gloom;ctx.fillRect(0,31,480,212)
+ const gloom=ctx.createRadialGradient(240,136,80,240,136,276)
+ gloom.addColorStop(0,'#090d1d00');gloom.addColorStop(1,'#090d1d76')
+ ctx.fillStyle=gloom;ctx.fillRect(0,30,480,214)
 }

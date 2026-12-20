@@ -15,7 +15,7 @@ const builds=(()=>{
   const spec=specs[s.branch]
   return {mix:r.tool.rank&&r.evo?mixes.findIndex(m=>m.tool===r.tool.id&&m.mod===s.mod):-1,master:!!s.mastery[s.branch-1],link:!!(r.evo&&r.tool.rank&&r.tool.id===spec.tool),core:!!(r.evo&&s.mod===spec.mod),nodes:[],blades:[],sparks:[],blocked:0}
  }
- function arc(g,from,count,power,range,first,breakAll=false){
+ function arc(g,from,count,power,range,first,breakAll=false,slow=false){
   const r=g.r,seen=new Set()
   for(let j=0;j<count;j++){
    let to=first,limit=range
@@ -26,6 +26,7 @@ const builds=(()=>{
    }
    if(!to)break
    first=null;seen.add(to)
+   if(slow)to.slow=Math.max(to.slow,1.5)
    r.kit.sparks.push({x:from.x,y:from.y,tx:to.x,ty:to.y,life:.16})
    g.damage(to,power,aim(from,to),j===0||breakAll)
    from=to

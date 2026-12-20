@@ -1,5 +1,7 @@
 // 装配线只从主线分流，副线保留原有的备弹和自动售货策略。
 const systems=(()=>{
+ const charms=typeof module==='undefined'?relics:require('./relics')
+ const bays=[['涡轮分拣机',2400,'副线处理速度提高 40%'],['双臂装配台',8500,'零件冲压和补给封装速度翻倍'],['空运无人机',26000,'满仓自动转运时补充 2 发本区弹']]
  const supplies=['未装配','修复胶囊','冷却电芯','增压燃料']
  const events=[null,
   ['紧急委托','限时缩短 4 秒，通关奖金 +65%',65],
@@ -9,7 +11,9 @@ const systems=(()=>{
   ['电路过载','技能冷却加快，无法发射回收弹，奖金 +45%',45],
   ['黑市竞速','限时缩短 6 秒，伤害 +25%，奖金 +40%',40]]
  function draw(s){
-  if(!trek(s)||s.events[s.trek])return
+  if(!trek(s))return
+  charms.draw(s)
+  if(s.events[s.trek])return
   const pool=events.map((_,i)=>i).filter(i=>i&&!s.events.includes(i))
   s.events[s.trek]=pool[Math.floor(Math.random()*pool.length)]
   s.risk=false
@@ -22,7 +26,7 @@ const systems=(()=>{
  const perks=['','全武器伤害 +30%','每段多 5 点耐久','每段开场超载 6 秒']
  const names=['','清场','护运','斩首']
  function defaults(){
-  return {events:[0,0,0],risk:false,packMode:0,keep:1,crates:0,batches:0,mastery:[0,0,0,0,0],recipe:0,ratio:1,feed:0,billet:0,parts:0,items:[0,0,0],supply:0,packedTotal:0,
+  return {bays:[0,0,0],relics:[0,0,0],offer:[0,0,0],events:[0,0,0],risk:false,packMode:0,keep:1,crates:0,batches:0,mastery:[0,0,0,0,0],recipe:0,ratio:1,feed:0,billet:0,parts:0,items:[0,0,0],supply:0,packedTotal:0,
    trek:0,buffs:[0,0],clears:0,record:0}
  }
  function target(s){
@@ -41,7 +45,7 @@ const systems=(()=>{
   let i=target(s)
   if(i<0||s.plant<2||s.items[i]>=6){g.machineTime=0;return}
   if(s.billet<4&&s.parts<3){g.machineTime=0;return}
-  g.machineTime+=dt
+  g.machineTime+=dt*(1+s.bays[1])
   while(g.machineTime>=.25&&s.items[i]<6){
    if(s.parts>=3){
     s.parts-=3;s.items[i]++;s.packedTotal++;i=target(s)
@@ -72,6 +76,7 @@ const systems=(()=>{
   r.event=c?.event||0
   if(r.event===3){r.burst+=8;r.hp=Math.max(1,r.hp-3)}
   if(r.event===4)r.magnet=60
+  charms.deploy(s,r)
   r.maxHP=r.hp
   if(!c?.trek)return
   r.time=c.time;r.nextCall=Infinity;r.beacons=0;r.hold=0
@@ -95,9 +100,9 @@ const systems=(()=>{
  }
  function settle(s,r){
   if(!r.clear)return
-  s.risk=false
+  s.risk=false;s.offer.fill(0)
   if(r.contract.leg===3){
-   s.events.fill(0)
+   s.events.fill(0);s.relics.fill(0)
    if(s.branch)s.mastery[s.branch-1]=1
    s.clears++;s.trek=0;s.buffs=[0,0]
    const ms=Math.round(r.elapsed*1000)
@@ -108,6 +113,6 @@ const systems=(()=>{
   if(!s.trek||s.buffs[s.trek-1]||![1,2,3].includes(i)||s.buffs.includes(i))return false
   s.buffs[s.trek-1]=i;return true
  }
- return {events,draw,crate,target,defaults,split,assemble,trek,deploy,objectives,settle,choose,supplies,perks,names}
+ return {bays,charms,events,draw,crate,target,defaults,split,assemble,trek,deploy,objectives,settle,choose,supplies,perks,names}
 })()
 if(typeof module!=='undefined')module.exports=systems

@@ -21,6 +21,8 @@ function validated(raw){
  }
  const {branch,recipe,supply,items,parts,billet,ratio,feed,trek,buffs,clears,record}=model
  const {events,risk,packMode,keep,crates,batches}=model
+ if(model.bays.some((n,i)=>n>1||n&&i>=model.plant))throw Error('设备')
+ if(!extra.charms.valid(model))throw Error('遗物')
  const seen=events.filter(Boolean)
  if(events.some((v,j)=>v>=extra.events.length||j>trek&&v)||new Set(seen).size!==seen.length||
   risk&&!events[trek]||seen.length&&!model.won&&!model.loop)throw Error('事件')
