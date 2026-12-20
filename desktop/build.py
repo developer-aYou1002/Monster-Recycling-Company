@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parent.parent
 source=Path(sys.argv[1])
 if hashlib.sha256(source.read_bytes()).hexdigest()!='995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3':
     raise ValueError('Expected electron-v45.8.2-win32-x64.zip')
-name='MRC-1.9-Win64'
+name='MRC-2.0-Win64'
 out=root/'PC'
 out.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir=out) as tmp:

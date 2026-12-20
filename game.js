@@ -106,6 +106,10 @@ class Game{
   return +n.toFixed(2)
  }
  cost(i){
+  if(!Number.isInteger(i)||!upgrades[i]||ops.tree.missing(this.s,i).length)return Infinity
+  return this.priceForUpgrade(i)
+ }
+ priceForUpgrade(i){
   const l=this.s.lv[i]
   return l>=upgrades[i][3]?Infinity:Math.round(upgrades[i][2]*([2,10].includes(i)?4:1.83)**l)
  }
@@ -194,6 +198,8 @@ class Game{
   this.r.evo=s.branch?this.evolution():0
   this.r.period=7-this.r.evo
   this.r.relayCD=0
+  const v=s.talents[s.branch-1]||0
+  this.r.path=v
   this.r.kit=weapons.kit(s,this.r)
   ops.deploy(this)
   for(let i=0;i<7;i++)this.spawn(i*TAU/7,86)

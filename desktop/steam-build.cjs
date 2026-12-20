@@ -10,7 +10,7 @@ fs.mkdirSync(path.join(build,'output'),{recursive:true})
 fs.writeFileSync(path.join(build,'app_build_'+app+'.vdf'),`"AppBuild"
 {
  "AppID" "${app}"
- "Desc" "Monster Recycling Company 1.9 Windows x64"
+ "Desc" "Monster Recycling Company 2.0 Windows x64"
  "ContentRoot" "${quote(root)}"
  "BuildOutput" "${quote(path.join(build,'output'))}"
  "Depots"

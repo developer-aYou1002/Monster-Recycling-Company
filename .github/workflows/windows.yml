@@ -1,0 +1,27 @@
+name: Windows packaged game
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '怪物回收公司.html', '.github/workflows/windows.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: npm ci --prefix desktop --ignore-scripts
+      - run: curl.exe -fL --retry 3 -o runtime.zip https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip
+      - run: python desktop/build.py runtime.zip
+      - run: Expand-Archive PC/MRC-2.0-Win64.zip -DestinationPath 'PC/测试 Game'
+      - run: node desktop/smoke.cjs "PC/测试 Game"

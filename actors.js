@@ -110,12 +110,13 @@ function gemMark(x,y,n,c){
 }
 function specialArt(r){
  const p=r.trail
+ if(r.aftershock)ring(r.aftershock.x,r.aftershock.y,58*(1-r.aftershock.left/.42),gold)
  if(p){
   ctx.save();ctx.globalAlpha=clamp(p.left*4,0,1)
   line(p.x,p.y,p.tx,p.ty,p.blast?'#ff933977':'#4eeaff77',p.blast?24:p.width*2)
   line(p.x,p.y,p.tx,p.ty,p.blast?gold:'#e1ffff',4)
   if(p.blast){
-   const d=44*(1-(p.left/.28)**3)
+   const d=p.radius*(1-(p.left/.28)**3)
    ring(p.tx,p.ty,d,'#fff7ab');ring(p.tx,p.ty,d+1,'#ff9c43')
    for(let j=0;j<14;j++)gemMark(p.tx+Math.cos(j*TAU/14)*d,p.ty+Math.sin(j*TAU/14)*d,2,gold)
   }
@@ -124,7 +125,7 @@ function specialArt(r){
  if(!r.charge)return
  const a=r.aim,c=r.charge/.86
  for(let k of [-1,1]){
-  const w=k*(13-10*c),x=r.x+w*Math.sin(a),y=r.y-w*Math.cos(a)
+  const w=k*(3+6*c+(r.path===1||r.path===2?5:0)),x=r.x+w*Math.sin(a),y=r.y-w*Math.cos(a)
   line(x,y,x+560*Math.cos(a),y+560*Math.sin(a),'#64fffab5')
  }
  disk(r.x+24*Math.cos(a),r.y+24*Math.sin(a),2+Math.floor(6*c),'#ddffff')
@@ -163,9 +164,9 @@ function deviceArt(r,t){
    for(const b of p.orbit)rotor(b.x,b.y,t*8,7,'#ff84b1')
   }
   if(p.id===5){
-   const close=distance(r,p)<58
+   const reach=r.path>=3?82:58,close=distance(r,p)<reach
    ctx.save();ctx.setLineDash([4,4])
-   ring(x,y,58,close?gold:'#ffdb7388');ctx.restore()
+   ring(x,y,reach,close?gold:'#ffdb7388');ctx.restore()
    for(let i=0;i<8;i++)rect(x+p.radius*Math.cos(i*TAU/8)-1,y+p.radius*Math.sin(i*TAU/8)-1,3,3,'#ffe0af88')
    beam(x-10,y-4,20,13);tape(x-8,y,16)
    rect(x-5,y-15,10,13,ink);rect(x-2,y-14,4,9,close?gold:edge)
@@ -201,7 +202,7 @@ function weaponFlare(r,t){
    }
    for(let j=0;j<14;j++){
     ctx.save();ctx.translate(d,0);ctx.rotate(j*TAU/14)
-    const x=45-p.left*92
+    const x=p.radius-p.left*92
     line(x,0,x+14*rand(j),0,'#ffd87a',3);rect(x+11,-1,3,2,'#fffde6')
     ctx.restore()
    }

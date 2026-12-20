@@ -3,18 +3,20 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>怪物回收公司 · MRC</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
 <main id="app">
 <canvas width="960" height="540" aria-label="游戏场景"></canvas>
+<section id="title" hidden></section>
 <section id="base">
-<header><div class="logo">♻</div><div><b>怪物回收公司</b><small>MONSTER RECYCLING CO.</small></div>
+<header><button class="logo" data-do="title" title="主菜单" aria-label="主菜单"></button><div><b>怪物回收公司</b><small>MONSTER RECYCLING CO.</small></div>
 <div id="wallet"></div><button data-do="assembly">装配</button><button data-do="trek">远征</button><button id="office" data-do="office">总部</button><button data-do="guide">手册</button><button data-do="options">设置</button></header>
 <div id="mission"></div>
 <div id="factory"></div>
-<aside><nav></nav><div id="cards"></div><div id="detail"></div></aside>
+<aside><div class="trees"></div><nav></nav><div id="cards"></div><div id="detail"></div></aside>
 <footer><button data-do="map">▦　区域地图</button><button id="go" data-do="go">出发回收　▶</button></footer>
 </section>
 <section id="hud" hidden></section>
 <div id="modal" hidden></div><div id="notice" hidden></div>
 </main>
-<script src="contracts.js"></script><script src="dispatch.js"></script><script src="arsenal.js"></script><script src="motion.js"></script><script src="combat.js"></script><script src="relics.js"></script><script src="systems.js"></script><script src="builds.js"></script><script src="game.js"></script><script src="art.js"></script><script src="storage.js"></script><script src="scenery.js"></script><script src="actors.js"></script><script src="feedback.js"></script><script src="factory.js"></script><script src="touch.js"></script><script src="ui.js"></script>
+<script src="contracts.js"></script><script src="dispatch.js"></script><script src="arsenal.js"></script><script src="motion.js"></script><script src="combat.js"></script><script src="relics.js"></script><script src="progression.js"></script><script src="systems.js"></script><script src="builds.js"></script><script src="game.js"></script><script src="art.js"></script><script src="storage.js"></script><script src="scenery.js"></script><script src="actors.js"></script><script src="feedback.js"></script><script src="factory.js"></script><script src="touch.js"></script><script src="vistas.js"></script><script src="trees.js"></script><script src="ui.js"></script>
 </html>

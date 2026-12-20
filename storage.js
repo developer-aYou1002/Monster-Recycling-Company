@@ -21,6 +21,7 @@ function validated(raw){
  }
  const {branch,recipe,supply,items,parts,billet,ratio,feed,trek,buffs,clears,record}=model
  const {events,risk,packMode,keep,crates,batches}=model
+ if(!extra.tree.valid(model))throw Error('技能树')
  if(model.bays.some((n,i)=>n>1||n&&i>=model.plant))throw Error('设备')
  if(!extra.charms.valid(model))throw Error('遗物')
  const seen=events.filter(Boolean)

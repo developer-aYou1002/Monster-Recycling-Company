@@ -53,8 +53,12 @@ const builds=(()=>{
   const r=g.r,k=r.kit,id=g.s.branch
   const target=input.aim||r.enemies.filter(e=>!e.dead).sort((a,b)=>dist(r,a)-dist(r,b))[0]||r
   const loc={x:Math.min(466,Math.max(14,target.x)),y:Math.min(229,Math.max(46,target.y))}
-  const radius=id===3?(k.link?68:49):id===4?36:103
-  k.nodes.push({...loc,id,radius,left:[0,0,0,3,k.master?3.4:2.6,4][id],pulse:0,first:true})
+  const radius=id===3?(k.link?68:49)+(r.path===1||r.path===2?14:0):id===4?36:103
+  k.nodes.push({...loc,id,radius,left:[0,0,0,r.path===2?4:3,k.master?3.4:2.6,4][id],pulse:0,first:true})
+  if(id===5&&r.path===2)k.nodes.push({...k.nodes.at(-1),x:r.x,y:r.y,left:2,first:false})
+  if(id===3&&r.path===4){
+   for(const e of r.enemies)if(!e.dead&&dist(loc,e)<=radius+e.size)g.damage(e,g.stat(0)*4,aim(loc,e),true)
+  }
   r.skillCD=[0,0,0,4.15,3.8,5][id];r.casts++
   g.fx('deploy',r,id)
  }
@@ -76,30 +80,36 @@ const builds=(()=>{
   k.blades=k.blades.filter(b=>b.age<1.4)
   for(const p of k.nodes){
    p.left-=dt;p.pulse-=dt
-   if(p.id===3&&k.master&&p.left<=0)frost(g,p,p.radius+14,dmg*6,true)
+   if(p.id===3&&p.left<=0){
+    if(k.master)frost(g,p,p.radius+14,dmg*6,true)
+    if(r.path===2)frost(g,p,p.radius,dmg*5,true)
+   }
    if(p.id===4){
-    const n=2+r.evo+(k.link?2:0)
+    const n=2+r.evo+(k.link?2:0)+(r.path===1||r.path===2?2:0)
     p.orbit=[]
     for(let i=0;i<n;i++){
      const a=r.elapsed*6+i*Math.PI*2/n
      const blade={x:r.x+Math.cos(a)*36,y:r.y+Math.sin(a)*36}
      p.orbit.push(blade)
      for(const e of r.enemies)if(!e.dead&&!(e.cutUntil>r.elapsed)&&dist(blade,e)<10+e.size){
-      e.cutUntil=r.elapsed+.16;g.damage(e,dmg*(1.6+r.evo*.45),aim(r,e),true)
+      e.cutUntil=r.elapsed+(r.path===2?.11:.16);g.damage(e,dmg*(1.6+r.evo*.45),aim(r,e),true)
      }
-     for(const h of r.hazards)if(h.life>0&&dist(blade,h)<11){
+     for(const h of r.hazards)if(h.life>0&&dist(blade,h)<(r.path>=3?16:11)){
       h.life=0;k.blocked++
+      if(r.path===4&&k.blocked%3===0){r.free++;r.freeId=r.z}
       if(k.core&&r.burst<7)r.burst=Math.min(7,Math.max(0,r.burst)+.25)
      }
     }
     r.hazards=r.hazards.filter(h=>h.life>0)
    }else if(p.pulse<=0){
     if(p.id===3){
-     frost(g,p,p.radius,dmg*(1.4+r.evo*.5),true);p.pulse+=.45
+     frost(g,p,p.radius,dmg*(1.4+r.evo*.5),true);p.pulse+=r.path>=3?.32:.45
      if(k.core)r.magnet=Math.max(r.magnet,.5)
     }else{
-     arc(g,p,2+(k.link?2:0),dmg*(1.6+r.evo*.6)*(dist(p,r)<58?1.25:.65),p.radius)
-     p.pulse+=(k.master||dist(p,r)<58)?.29:.65
+     const near=dist(p,r)<(r.path>=3?82:58)
+     if(r.path===4&&near)r.skillCD=Math.max(0,r.skillCD-.14)
+     arc(g,p,2+(k.link?2:0)+(r.path===1||r.path===2?2:0),dmg*(1.6+r.evo*.6)*(near?1.25:.65),p.radius)
+     p.pulse+=(k.master||near)?.29:.65
      if(p.first&&k.core){r.free++;r.freeId=r.z}
     }
     p.first=false

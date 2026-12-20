@@ -31,10 +31,22 @@ function sky(t,z){
   const x=(rand(i)*372+t*(1+i%3))%372-60,y=42+Math.floor(rand(i+110)*84)
   rect(x,y,9+Math.floor(rand(i+72)*46),1+i%3,y<79?'#ae669088':'#ffb681aa')
  }
- for(let j=0;j<2;j++)for(let i=0;i<26;i++){
+ // Sunset ridges behind the foundry and a migrating flock.
+ for(let j=0;j<2;j++)for(let i=0;i<480;i+=3){
+  const y=100+16*j+10*Math.sin(i*.044+j)+6*Math.sin(i*.09)+rand(i+j)*3
+  rect(i,y,3,76,j?'#b85c71':'#d97579')
+  rect(i,y,3,2,j?'#d97977':'#f5957a')
+ }
+ for(let i=0;i<7;i++){
+  const x=(t*8+152)%404-44+i*6,y=65+Math.abs(i-3)*2+Math.sin(t+i)
+  const wing=Math.round(Math.sin(t*5+i))
+  rect(x,y,2,1,ink);rect(x-1,y+wing,1,1,ink);rect(x+2,y+wing,1,1,ink)
+ }
+ for(let j=0;j<2;j++)for(let i=0;i<35;i++){
   const x=i*14-5,y=147+j*21-Math.floor(rand(i+80*j)*38),c=j?'#433455':'#9b5370'
   rect(x,y,16,75,c);rect(x+4,y-6,7,6,c);rect(x+6,y-12,1,8,c)
-  for(let k=0;k<4;k++)rect(x+2+k*3,y+3,1,4,rand(i+k)>.5?'#ffbe70':c)
+  for(let k=0;k<12;k++)if(rand(i*11+k)>.54)rect(x+2+k%4*3,y+3+Math.floor(k/4)*7,1,3,k%3?'#ffbe70':'#ee8676')
+  if(i%4===0)rect(x+6,y-13,1,2,Math.sin(t*2+i)>.25?'#ffd395':'#ce5163')
  }
  for(const x of [11,133,257,274]){
   const h=x===133?107:85

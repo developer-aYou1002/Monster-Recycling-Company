@@ -83,7 +83,7 @@ const path=require('node:path')
     const list=s.lv.map((n,i)=>[i,g.cost(i)*[.4,.85,.3,1,1.5,1,2,2,.9,3,.55,4][i]]).filter(([i])=>g.cost(i)<=s.cash)
     if(!list.length)break
     const i=list.sort((a,b)=>a[1]-b[1])[0][0]
-    tap('tab'+Math.floor(i/4));tap('buy'+i)
+    tap('tab'+routeFor(i));tap('buy'+i)
    }
   })
  }

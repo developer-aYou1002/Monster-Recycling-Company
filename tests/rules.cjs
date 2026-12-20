@@ -17,7 +17,8 @@ test('升级不能透支、战斗中不能购买、封顶不能再升级',()=>{
  const g=new Game()
  assert.equal(g.buy(0),false)
  g.s.cash=1e9;g.start();assert.equal(g.buy(0),false);g.finish()
- for(const [i,u] of upgrades.entries()){
+ for(const i of [0,1,2,3,4,5,6,8,9,10,11,7]){
+  const u=upgrades[i]
   for(let j=0;j<u[3];j++)assert(g.buy(i))
   assert(!g.buy(i))
  }
