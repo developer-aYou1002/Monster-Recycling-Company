@@ -1,7 +1,7 @@
 // 只记录最近一段实际成交。高速时把同类出货合并为一箱，绘制不参与结算。
 const shipments=[]
 function ship(batch){
- const last=shipments.at(-1)
+ const last=shipments.findLast(b=>b.lane===batch.lane&&b.pack===batch.pack)
  if(last&&last.id===batch.id&&clock-last.at<.25){
   last.units+=batch.units;last.revenue+=batch.revenue
  }else shipments.push({...batch,at:clock})
@@ -26,7 +26,8 @@ function machine(){
  const t=belt,phase=g.line%1
  const fast=g.stat(9)>5
  const cycle=busy?(fast?t%1:phase):0
- const recent=shipments.filter(b=>clock-b.at<.94)
+ const recent=shipments.filter(b=>!b.lane&&!b.pack&&clock-b.at<.94)
+ if(s.plant)auxiliaryLine(t,shipments.filter(b=>b.lane||b.pack))
  // 进料、冲压、装箱
  beam(118,121,74,72);rect(126,133,58,51,'#101528')
  for(let x of [118,182]){
@@ -42,7 +43,7 @@ function machine(){
  }
  // 待机时显示本班最近出货品，传送带停在原位。
  if(!busy){
-  const last=shipments.at(-1)
+  const last=shipments.findLast(b=>!b.pack&&!b.lane)
   for(let j=0;j<5;j++)rect(129,155+j*5,52,4,'#282942')
   factoryLabel(155,170,46,last?products[last.id]:'M R C',last?pigment(last.id):edge)
  }
@@ -81,4 +82,40 @@ function machine(){
  factoryLabel(60,212,92,busy?'01  '+types[id][0]+' × '+num(s.stock[id]):'01  等待原料',busy?c:'#b7bdd5')
  factoryLabel(155,212,86,busy?'02  冲压加工中':'02  冲压待机',busy?gold:'#b7bdd5')
  factoryLabel(242,212,80,recent.length?'03  '+products[recent.at(-1).id]+'出货':'03  装箱出货',recent.length?aqua:'#b7bdd5')
+}
+function auxiliaryLine(t,recent){
+ const id=g.nextAux(),busy=id>=0,c=busy?pigment(id):edge
+ // 送料升降井、后方钢柱和出货滑道。
+ for(let x of [184,265]){
+  beam(x,94,12,46)
+  for(let i=0;i<3;i++)rect(x+2,99+12*i,8,3,'#9796a5')
+ }
+ beam(169,78,17,32);rect(172,82,10,22,ink)
+ for(let j=0;j<3;j++)rect(173,83+j*7-(t*7%7),8,3,busy?gold:steel)
+ beam(232,95,9,64);beam(232,150,22,10)
+ rect(235,98,2,55,busy?aqua:edge)
+ const x=182
+ beam(x,84,97,14)
+ for(let i=0;i<8;i++){
+  disk(188+i*12,91,3,ink)
+  rect(185+i*12+t*24%6,85,4,2,edge)
+ }
+ beam(216,55,29,32);rect(219,58,23,8,'#178a95');tape(219,68,23)
+ rect(220,73,21,10,ink)
+ for(let i=0;i<4;i++)rect(222+i*5,75,3,6,busy&&i<=t*4%4?c:steel)
+ if(s.plant>=2){beam(222,46,17,10);rect(225,49,11,4,busy?aqua:steel)}
+ if(busy)cel(id+3,t*5,192+18*(t%1),76,23)
+ for(const b of recent){
+  const age=clock-b.at
+  if(age>.7)continue
+  const dx=246+age*37
+  beam(dx,71,12,13);rect(dx+2,73,8,7,b.pack?gold:pigment(b.id))
+  rect(dx+4,74,3,5,ink)
+ }
+ if(s.plant===3){
+  beam(264,52,14,35);rect(268,39,5,17,ink)
+  disk(270,41,4,s.relay?aqua:'#ff695e');tape(265,56,12)
+ }
+ factoryLabel(207,110,43,'副线 '+g.auxRate()+'/s',aqua)
+ factoryLabel(254,110,47,'备弹 '+s.reserve+'/8',gold)
 }

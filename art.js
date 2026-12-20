@@ -102,6 +102,13 @@ function field(g,t,dt){
   line(r.x,r.y,x,y,'#ffdf8888')
  }
  for(const b of r.shots){
+  if(b.evolved){
+   const rail=b.evolved===2,len=rail?34:14
+   const dx=Math.cos(b.a)*len,dy=Math.sin(b.a)*len
+   line(b.x,b.y,b.x-dx,b.y-dy,rail?'#26ddff88':'#ff723d99',rail?6:3)
+   line(b.x,b.y,b.x-dx*.8,b.y-dy*.8,rail?'#daffff':'#ffe880',rail?2:1)
+   continue
+  }
   const c=b.fuse?'#65ffda':b.kind<0?(r.burst>0?gold:'#ffda82'):pigment(b.kind)
   line(b.x,b.y,b.x-Math.cos(b.a)*13,b.y-Math.sin(b.a)*13,c+'55',b.kind<0?3:7)
   line(b.x,b.y,b.x-Math.cos(b.a)*7,b.y-Math.sin(b.a)*7,c,b.kind<0?2:5)

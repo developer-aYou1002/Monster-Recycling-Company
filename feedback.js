@@ -113,8 +113,8 @@ function weaponBarrel(g,t){
  const a=r.aim,flash=sceneFx.muzzle
  const back=Math.sin(a)<-.62
  const x=r.x+(Math.cos(a)>=0?1:-1)*(back?8:3),y=r.y+(back?-1:4)
- const len=15+Math.min(5,g.s.lv[0])-Math.round(flash*40)
- const color=hot?gold:energy?'#de96ff':aqua
+ const len=15+Math.min(5,g.s.lv[0])-Math.round(flash*(r.evo&&r.salvos%r.period===0?72:40))
+ const color=r.evo?(g.s.branch===1?'#ff9752':'#64ecff'):hot?gold:energy?'#de96ff':aqua
  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.rotate(a)
  rect(1,-4,len+2,9,ink);rect(2,-3,len,6,'#4f5872')
  rect(2,-3,len,1,'#a1abc0');rect(4,-1,len-3,2,color)
@@ -122,6 +122,15 @@ function weaponBarrel(g,t){
  rect(len+2,-3,2,6,color);rect(0,1,5,4,ink);rect(1,2,3,2,gold)
  for(let i=0;i<Math.min(4,g.s.lv[0]);i++)rect(5+i*3,1,2,2,gold)
  if(hot||energy){rect(1,-5,9,2,ink);rect(3,-5,6,1,color)}
+ if(r.evo){
+  const rail=g.s.branch===2
+  for(const k of [-1,1]){
+   rect(7,k*5-2,rail?len+2:len-2,4,ink)
+   rect(8,k*5-1,rail?len:len-4,2,color)
+   if(!rail)rect(len,k*5-2,5,4,'#ce5637')
+  }
+  for(let i=0;i<r.period;i++)rect(3+i*2,-2,1,3,i<r.salvos%r.period?color:ink)
+ }
  if(flash>0&&!g.s.calm){
   const n=hot?14:10
   for(let j=0;j<n;j++){
@@ -157,6 +166,9 @@ function combatSound(type){
  if(soundUntil[type]>t)return
  soundUntil[type]=t+({fire:.053,hit:.058,kill:.065,break:.11,arc:.075,pick:.045}[type]||.08)
  switch(type){
+ case 'scatter':noiseHit(2100,.22,.2);tone(120,32,.19,.14,'triangle');break
+ case 'rail':tone(1640,160,.24,.08,'triangle');noiseHit(6500,.13,.1);break
+ case 'volley':tone(225,56,.32,.1,'sawtooth');break
  case 'fire':
   noiseHit(5200,.065,.073);tone(g.r.burst>0?285:190,65,.1,.07,'triangle');break
  case 'hit':noiseHit(3700,.048,.07);tone(820,290,.052,.028,'triangle');break

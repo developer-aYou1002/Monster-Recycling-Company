@@ -31,7 +31,7 @@ const upgrades=[
  ['分拣机械臂','免费发射概率 %',180,6,n=>n*12]
 ]
 function fresh(){
- return {cash:0,tool:0,delivered:zones.map(()=>0),mod:-1,crafted:types.map(()=>0),lv:upgrades.map(()=>0),stage:0,open:0,progress:zones.map(()=>0),stock:types.map(()=>0),
+ return {branch:0,plant:0,policy:0,reserve:0,relay:false,cash:0,tool:0,delivered:zones.map(()=>0),mod:-1,crafted:types.map(()=>0),lv:upgrades.map(()=>0),stage:0,open:0,progress:zones.map(()=>0),stock:types.map(()=>0),
   kills:0,runs:0,sales:0,loop:0,won:false,muted:false,calm:false,best:0,help:false}
 }
 const TAU=Math.PI*2, distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -47,9 +47,22 @@ function nearest(list,p){
  }
  return found
 }
+// 预告与发射共享同一组锁定角度，暴走阶段额外弹道也参与预告。
+function pattern(e,a){
+ const id=e.id,count=[5,3,8,12,5,16][id],list=[]
+ for(let i=0;i<count;i++){
+  const dir=id===1||id===4?a+(i-(count-1)/2)*.26:a+i*TAU/count
+  list.push({a:dir,v:[47,105,52,62,98,69][id],life:5})
+ }
+ if(e.rage){
+  const sides=[2,3,4,6,3,8][id]
+  for(let i=0;i<sides;i++)list.push({a:a+(i+.5)*TAU/sides,v:110,life:4})
+ }
+ return list
+}
 class Game{
  constructor(save=fresh(),fx=()=>{}){
-  this.s=save;this.fx=fx;this.line=0
+  this.s=save;this.fx=fx;this.line=0;this.aux=0
  }
  stat(i){
   const m=this.s.mod,n=upgrades[i][4](this.s.lv[i])
@@ -71,30 +84,72 @@ class Game{
   this.s.cash-=cost;this.s.lv[i]++
   return true
  }
+ evolution(){
+  const n=this.s.lv[0]
+  return n>=9?3:n>=5?2:n>=2?1:0
+ }
+ expansion(){return [65,260,920,Infinity][this.s.plant]}
+ expand(){
+  const s=this.s,cost=this.expansion()
+  if(this.r||s.cash<cost)return false
+  s.cash-=cost;s.plant++;return true
+ }
+ auxRate(){return this.s.plant?Math.max(1,Math.ceil(this.stat(9)*[0,.5,1,1][this.s.plant])):0}
+ nextAux(){
+  const s=this.s
+  let i=-1
+  for(let j=0;j<types.length;j++){
+   if(!s.stock[j])continue
+   if(i<0||(s.policy===1?types[j][2]>types[i][2]:s.stock[j]>s.stock[i]))i=j
+  }
+  return i
+ }
  // 库存按入库区域锁定基础价值，精炼倍率在出售时计算。
  process(dt){
   const q=this.s.stock
-  if(!q.some(Boolean)){this.line=0;return 0}
-  this.line+=dt*this.stat(9)
+  if(!q.some(Boolean)){this.line=this.aux=0;return 0}
+  // 例如 30 次 1/60 秒应恰好产出一件，消除整件边界的浮点误差。
+  const accrue=(progress,rate)=>{
+   const value=progress+dt*rate,whole=Math.round(value)
+   return Math.abs(value-whole)<1e-9?whole:value
+  }
+  this.line=accrue(this.line,this.stat(9));this.aux=accrue(this.aux,this.auxRate())
   let total=0
+  // 副线先取料。备弹每次只占一份，满仓后自动恢复销售。
+  while(this.aux>=1&&q.some(Boolean)){
+   const i=this.nextAux(),s=this.s
+   const ammo=s.policy===2&&s.reserve<8
+   const n=Math.min(q[i],Math.floor(this.aux),ammo?8-s.reserve:Infinity)
+   q[i]-=n;this.aux-=n
+   if(ammo){s.reserve+=n;this.fx('pack',{id:i,units:n});continue}
+   const revenue=this.unitPrice(i)*n
+   s.crafted[i]+=n;total+=revenue
+   this.fx('sale',{id:i,units:n,revenue,lane:1})
+  }
   while(this.line>=1){
    const i=q.findIndex(Boolean)
    if(i<0){this.line=0;break}
    const n=Math.min(Math.floor(this.line),q[i])
    q[i]-=n;this.line-=n;this.s.crafted[i]+=n
-   const revenue=Math.round(types[i][2]*6*this.stat(8)/100)*n
+   const revenue=this.unitPrice(i)*n
    total+=revenue
    this.fx('sale',{id:i,units:n,revenue})
   }
+  if(!q.some(Boolean))this.aux=this.line=0
   this.s.cash+=total;this.s.sales+=total
   return total
  }
+ unitPrice(i){return Math.round(types[i][2]*6*this.stat(8)/100)}
  start(){
   const s=this.s,z=s.stage,zone=zones[z]
   this.r={...dispatch.dispatchState(),tool:workshop.loadout(s),tanks:workshop.canisters(z),detonations:0,x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
    enemies:[],debris:[],shots:[],drops:[],hazards:[],cargo:[],packed:[],kills:0,burst:0,heat:0,
-   hitTime:0,spawn:0,gun:0,alt:0,hurt:0,drone:0,warnings:[],warnCD:4,local:0,salvos:0,spent:0,peak:0,chain:0,combo:0,
+   hitTime:0,spawn:0,gun:0,alt:0,hurt:0,drone:0,warnings:[],warnCD:4,local:0,counters:0,salvos:0,spent:0,peak:0,chain:0,combo:0,
    power:zone[2]*1.52**Math.min(5,s.loop),quota:zone[3],boss:null,clear:false,aim:0}
+  this.r.free=s.reserve;this.r.freeId=z;s.reserve=0
+  this.r.evo=s.branch?this.evolution():0
+  this.r.period=7-this.r.evo
+  this.r.relayCD=0
   for(let i=0;i<7;i++)this.spawn(i*TAU/7,86)
  }
  spawn(a=Math.random()*TAU,d=290,boss=false){
@@ -129,7 +184,7 @@ class Game{
   // 防止高伤害跳过阶段。破甲时清掉旧弹幕，玩家有时间调整站位。
   if(e.boss&&!e.rage&&e.hp<=e.max*.5){
    e.hp=e.max*.5;e.rage=true;e.guard=1.15;e.cd=.55
-   r.hazards=[];r.warnCD=.35
+   r.hazards=[];r.warnCD=.35;e.lockAngle=null;e.recovery=0
    this.fx('rage',e)
   }
   if(e.hp>0){this.fx('hit',e,n);return}
@@ -173,7 +228,14 @@ class Game{
  impact(b,e){
   const r=this.r,k=b.kind
   b.hits.add(e)
-  this.damage(e,b.n,b.a,k>=0)
+  // 只有直接命中的回收弹可以打断蓄力，溅射、自动副炮不触发。
+  if(k>=0&&e.boss&&e.lockAngle!=null&&!(e.counterCD>0)&&!(e.guard>0)){
+   e.lockAngle=null;e.cd=1.55;e.counterCD=4
+   r.counters++;r.burst=Math.max(r.burst,1.25)
+   this.fx('counter',e)
+  }
+  this.damage(e,b.n,b.a,k>=0||!!b.breaker)
+  if(b.pierce&&b.hits.size<b.pierce)return
   if(k===2||(k===-1&&this.s.mod===5&&b.hits.size<3))return
   b.life=0
   if(k<0||k===1)return
@@ -212,6 +274,17 @@ class Game{
     this.fire(r,r.aim+(fuse?0:(j-(count-1)/2)*.105),dmg)
     if(fuse)r.shots.at(-1).fuse=r.lock
    }
+   // 进化弹不覆盖锁罐弹和普通弹，计数以主炮齐射为准。
+   if(r.evo&&(r.salvos+1)%r.period===0&&!r.lock){
+    const scatter=this.s.branch===1
+    const n=scatter?3+r.evo*2:1
+    for(let j=0;j<n;j++){
+     this.fire(r,r.aim+(j-(n-1)/2)*.136,dmg*(scatter?.62:2.4+r.evo*.6))
+     Object.assign(r.shots.at(-1),{evolved:this.s.branch,life:scatter?.34:1.4,
+      pierce:scatter?1:r.evo+3,breaker:r.evo===3||j===Math.floor(n/2),manual:false})
+    }
+    this.fx(scatter?'scatter':'rail',r)
+   }
    if(++r.salvos%3===0&&enemy&&this.s.mod===1){
     this.fire(r,angle(r,enemy)-.045,dmg)
     this.fire(r,angle(r,enemy)+.045,dmg)
@@ -229,7 +302,7 @@ class Game{
   workshop.toolStep(this,enemy,dt)
   for(const tank of r.tanks)tank.cd-=dt
   for(const b of r.shots){
-   b.life-=dt;move(b,b.a,dt*305)
+   b.life-=dt;move(b,b.a,dt*(b.evolved===2?535:305))
    if(b.fuse){
     if(b.fuse.cd>0)b.life=0
     else workshop.trigger(this,b)
@@ -250,18 +323,11 @@ class Game{
  }
  volley(e){
   const r=this.r,id=e.id
-  const count=[5,3,8,12,5,16][id],a=angle(e,r)
-  for(let i=0;i<count;i++){
-   const dir=id===1||id===4?a+(i-(count-1)/2)*.26:a+i*TAU/count
-   r.hazards.push({x:e.x,y:e.y,a:dir,v:[47,105,52,62,98,69][id],life:5})
-  }
+  const a=e.lockAngle??angle(e,r)
+  e.recovery=.26;e.lockAngle=null
+  this.fx('volley',e)
+  for(const shot of pattern(e,a))r.hazards.push({x:e.x,y:e.y,...shot})
   if(id===0||id===5)this.spawn(a+Math.PI,80)
-  if(e.rage){
-   const sides=[2,3,4,6,3,8][id]
-   for(let i=0;i<sides;i++){
-    r.hazards.push({x:e.x,y:e.y,a:a+(i+.5)*TAU/sides,v:110,life:4})
-   }
-  }
   e.cd=[2.7,1.2,2,2.2,1.3,1.65][id]*(e.rage?.72:1)
  }
  enemies(dt){
@@ -271,7 +337,13 @@ class Game{
    e.anim+=dt*(e.slow>0?4:12);e.slow-=dt;e.flash-=dt;e.cd-=dt
    const a=angle(e,r)
    if(e.guard>0)e.guard-=dt
-   if(e.boss&&e.cd<=0)this.volley(e)
+   if(e.boss){
+    e.counterCD=Math.max(0,(e.counterCD||0)-dt)
+    e.recovery=Math.max(0,(e.recovery||0)-dt)
+    if(e.guard>0){e.cd=.58;e.lockAngle=null}
+    else if(e.cd<=0)this.volley(e)
+    else if(e.cd<=.52&&e.lockAngle==null)e.lockAngle=a
+   }
    const wiggle=e.id===1?.65*Math.sin(r.elapsed*6+e.phase):0
    move(e,a+wiggle,e.speed*dt*(e.slow>0?.3:1))
    if(distance(e,r)<e.size+6){
@@ -316,6 +388,15 @@ class Game{
    r.spawn=(r.boss?1.5:1)*(.6-r.z*.065)/(1+r.elapsed*.033)
   }
   this.shoot(dt,input);this.enemies(dt);this.collect(dt)
+  r.relayCD-=dt
+  if(this.s.plant>=3&&this.s.relay&&r.relayCD<=0&&r.cargo.length>=dispatch.capacity(this)){
+   const n=Math.ceil(r.cargo.length/2)
+   for(let i=0;i<n;i++){
+    const id=r.cargo.shift()
+    r.manifest[id]+=r.packed.shift()||1
+   }
+   r.shipped+=n;r.relayCD=8;this.fx('relay',r,n)
+  }
   if(r.clear||r.time<=0||r.hp<=0)return this.finish()
  }
  finish(){
@@ -343,4 +424,4 @@ class Game{
   return {...r,boxes,units,counts,pay,bonus}
  }
 }
-if(typeof module!=='undefined')module.exports={Game,fresh,zones,types,upgrades}
+if(typeof module!=='undefined')module.exports={pattern,Game,fresh,zones,types,upgrades}

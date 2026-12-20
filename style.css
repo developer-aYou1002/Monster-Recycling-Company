@@ -108,3 +108,13 @@ strong{color:#70fbdc}
 .lot span.live:first-child{background:var(--color);color:#101328}
 .lot em{text-align:right}
 .receipts{background:#111328;padding:.85cqw;display:flex;justify-content:space-between;font-size:1.2cqw}
+.choices{display:flex;gap:.5cqw;margin-top:.4cqw}
+.choices button{flex:1;white-space:nowrap}
+#detail .choices button{padding:.6cqw .3cqw;font-size:1.15cqw}
+.evolve{color:#76ffde}
+.path{width:100%;text-align:left;padding:1.1cqw}
+.path small{display:block;color:inherit;margin-top:.45cqw}
+.facility{display:grid;grid-template-columns:33% 67%;padding:1cqw;background:#14162c;margin:.55cqw 0;border-left:.35cqw solid #585a78}
+.facility.built{border-color:#6ef9d5}
+.built b,#plantState{color:#6ef9d5}
+#toolHUD{white-space:pre-line;line-height:1.45}.path small{font-size:1.2cqw}.choices{margin-top:0}
