@@ -1,5 +1,11 @@
 # 怪物回收公司 1.8
 
+## Windows 10 / 11 x64
+
+[下载 MRC-1.8-Win64.exe](windows/MRC-1.8-Win64.exe) 后双击启动。游戏资源均已嵌入，首次运行写入 `%LOCALAPPDATA%\MonsterRecyclingCompany\game.html`，优先使用本机 Edge 或 Chrome 的应用窗口，找不到时尝试系统默认浏览器。无需安装 Node.js 或 Go。
+
+存档由打开游戏的浏览器保管。旧 HTML 版可在设置中先导出 JSON，再在新版导入。此构建未签名，已在 macOS 交叉编译并检查 Windows x64 GUI 格式，内嵌页面通过 Chrome 应用窗口出勤、结算和重启读档测试，尚未在 Windows 真机运行。开发者安装 Go 和 Node.js 后执行 `node windows/build.cjs` 可重建。
+
 俯视角像素战斗增量游戏。你是苔港回收公司的第一名外勤员。打倒怪物、吸走残骸，带回车间加工。也可以把货物直接当弹药，用一份凝胶轰掉一群怪物的护甲。
 
 [竖屏操作](preview/portrait18.png) · [横屏战斗](preview/landscape18.png) · [混搭工坊](preview/mix18.png) · [联装线](preview/pack18.png) · [随机委托](preview/event18.png) · [远征结算](preview/trek18.png)
