@@ -1,0 +1,216 @@
+const $=s=>document.querySelector(s),modal=$('#modal'),hud=$('#hud'),key='mrc.save.1'
+const num=n=>n.toLocaleString('en-US'), money=n=>'◈ '+num(n)
+let failed=false
+function read(){
+ try{
+  const s=JSON.parse(localStorage.getItem(key))
+  if(!s)return fresh()
+  if(s.lv.length!==12||!zones[s.stage]||s.stock.length!==6)throw Error()
+  return {...fresh(),...s}
+ }catch{failed=true;return fresh()}
+}
+const g=new Game(read(),eventFx),s=g.s
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(s))}
+ catch{if(!failed)toast('浏览器禁止存档，本次进度仅在当前页面保留');failed=true}
+}
+let noticeTime=0,audio,lastTone=0,beat=0
+function toast(text,seconds=1.6){
+ $('#notice').hidden=false;$('#notice').textContent=text;noticeTime=seconds
+}
+function tone(freq,end,dur=.08,vol=.035,wave='square'){
+ if(!audio||s.muted)return
+ const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain()
+ o.type=wave;o.frequency.value=freq;o.frequency.exponentialRampToValueAtTime(end,t+dur)
+ v.gain.value=vol;v.gain.exponentialRampToValueAtTime(.0001,t+dur)
+ o.connect(v).connect(audio.destination);o.start();o.stop(t+dur)
+}
+function eventFx(type,e,d){
+ effect(type,e,d)
+ if(type==='fire'&&clock-lastTone>.1){tone(360,80,.055,.018);lastTone=clock}
+ if(type==='pick')tone(680,1180,.08,.018,'sine')
+ if(type==='alt')tone(180,40,.23,.08,'sawtooth')
+ if(type==='hurt')tone(110,22,.25,.07)
+ if(type==='burst'){tone(330,1320,.45);toast('超载！双倍射速 · 额外双弹道',1)}
+ if(type==='boss'){tone(220,55,.66);toast(zones[g.r.z][1]+' 出现！小心红色弹幕')}
+}
+function music(){
+ if(s.muted||!audio||clock<beat)return
+ const n=Math.floor(clock*4)%16
+ const f=[110,0,165,220,0,165,247,0,98,0,147,220,196,147,0,123][n]
+ if(f)tone(f,f,.22,.023,'triangle')
+ if(n%4===0)tone(98,36,.16,.05,'sine')
+ beat=(Math.floor(clock*4)+1)/4
+}
+let tab=0,clock=0,autosave=0,stamp=0,belt=0,frame=0
+const hints=[
+ '脉冲枪自动瞄准最近的怪物。按住左键可以手动集火，贴近目标让多发子弹同时命中。',
+ '靠近残骸自动吸取。货舱满了也能继续战斗，发射回收弹就能腾出空间。',
+ '工厂在出勤期间也会加工。积压多就扩建传送带，原料不足时优先提高售价。'
+]
+const icons=['➤','↯','⋙','✚','◎','▦','◷','✸','⚙','▥','✦','♲']
+function btn(action,label,cls=''){return '<button class="'+cls+'" data-do="'+action+'">'+label+'</button>'}
+function cards(){
+ $('nav').innerHTML=['武器','装备','工厂'].map((n,i)=>btn('tab'+i,n,i===tab?'active':'')).join('')
+ $('#cards').innerHTML=upgrades.map(([name,desc,,max,fn],i)=>{
+  if(Math.floor(i/4)!==tab)return ''
+  const l=s.lv[i],next=l===max?'满级':' → '+Number(fn(l+1).toFixed(2))
+  return btn('buy'+i,'<span class="icon" style="--ink:'+zones[i%6][4]+'">'+icons[i]+'</span><div><b>'+name+'</b> <i>Lv.'+l+'</i><small>'+desc+' '+g.stat(i)+next+'</small></div><span class="price" id="price'+i+'"></span>','row')
+ }).join('')
+ $('#detail').textContent=hints[tab]
+ economy()
+}
+function economy(){
+ $('#wallet').textContent=money(s.cash)
+ const stock=s.stock.reduce((a,b)=>a+b,0)
+ $('#factory').innerHTML='<div class="line"><span><strong>●</strong>　回收车间</span><span>待加工　'+num(stock)+' 件</span><span class="gold">'+g.stat(9)+' 件 / 秒</span></div><small>累计销售 '+money(s.sales)+'　·　精炼售价 '+g.stat(8)+'%　·　出勤 '+s.runs+' 次</small>'
+ for(let i=tab*4;i<tab*4+4;i++){
+  const p=$('#price'+i),cost=g.cost(i)
+  p.textContent=cost===Infinity?'MAX':money(cost)
+  p.classList.toggle('can',s.cash>=cost)
+ }
+}
+function base(){
+ modal.hidden=true;hud.hidden=true;$('#base').hidden=false
+ const z=s.stage,q=zones[z],remaining=q[3]-s.progress[z]
+ $('#mission').innerHTML='<small>SECTOR　0'+(z+1)+'　/　06　·　第 '+(s.loop+1)+' 周目</small><h1>'+q[0]+'</h1><p>'+(remaining?'再击倒 '+remaining+' 只，迎战 ':'首领已现身 · ')+q[1]+'</p>'
+ cards();save()
+}
+function show(title,content,actions){
+ modal.innerHTML='<div class="box"><h2>'+title+'</h2>'+content+'<div class="line">'+actions+'</div></div>'
+ modal.hidden=false
+}
+function guide(start=false){
+ show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。右键或空格发射最后吸入的材料，留到回厂则能卖钱。</p><p><strong>03　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀数跨局累计，首领血量每局重置。</p><p><strong>04　扩建</strong>　赚到的货款可升级武器、装备和工厂。击败六区首领，清除母巢。按 Esc 暂停。</p>',btn('book','材料图鉴')+btn(start?'launch':'back',start?'开始第一次出勤 ▶':'返回','primary'))
+}
+function report(r){
+ const win=r.clear&&r.z===5
+ const detail=r.counts.map((n,i)=>n?types[i][0]+' × '+n:'').filter(Boolean).join('　')
+ const reason=r.clear?'区域净化完成':r.hp<=0?'耐久耗尽 · 安全撤离':r.time<=0?'本班结束':'提前返厂'
+ const msg=r.clear?(win?'母巢已关闭。你把最后一枚星核装上了回收车，整座城市的灯再次亮了起来。':'新区域已开放 · '+zones[r.z+1][0]):r.boss?'下次直接迎战首领，首领血量重置。':'还差 '+(r.quota-s.progress[r.z])+' 只就能引出首领。'
+ show(win?'★ 全区净化 · 第 '+(s.loop+1)+' 周目通关':reason,
+ '<p>'+msg+'</p><div class="report">击倒 '+r.kills+'　·　最高连击 '+r.peak+'　·　消耗弹药 '+r.spent+'<br>带回 '+r.cargo.length+' 件　'+(detail||'靠近残骸即可回收')+'<br>入库加工 '+r.cargo.length*(r.z+1+s.loop)+' 件原料（区域倍率 ×'+(r.z+1+s.loop)+'）</div><div class="line">出勤报酬 <em>'+money(r.pay)+'</em>首领奖金 <em>'+money(r.bonus)+'</em></div><p>工厂将持续加工库存，销售收入另计。</p>',
+ btn('map','区域地图')+btn('back','返回车间升级 ▶','primary'))
+}
+function map(){
+ show('区域地图 · 第 '+(s.loop+1)+' 周目',zones.map(([name,boss,,q],i)=>'<button class="row '+(i===s.stage?'active':'')+'" data-do="zone'+i+'" '+(i>s.open?'disabled':'')+'><span>0'+(i+1)+'　'+name+'</span><span>'+boss+'</span><span>'+(i>s.open?'未开放':i<s.open||s.won?'✓ 可重访':s.progress[i]+' / '+q)+'</span></button>').join(''),
+ btn('back','返回')+(s.won?btn('loop','开启下一周目','primary'):''))
+}
+const keys=new Set()
+let aim=null,right=false
+function release(){keys.clear();aim=null;right=false}
+function start(){
+ release();particles.length=0;noticeTime=0;s.help=true;save();g.start()
+ $('#base').hidden=true;modal.hidden=true;hud.hidden=false
+ hud.innerHTML='<div class="bar"><div id="health"></div><div id="goal"></div><div id="heat"></div><em id="timer"></em>'+btn('pause','Ⅱ')+'</div><div id="boss"></div><div class="bar bottom"><div id="bag"></div><div id="ammo"></div><div id="stats"></div>'+btn('return','返厂')+'</div>'
+ updateHud()
+}
+function updateHud(){
+ const r=g.r,q=zones[r.z],id=r.cargo.at(-1)
+ const meter=(a,b)=>'<meter min="0" max="'+b+'" value="'+a+'"></meter>'
+ $('#health').innerHTML='耐久 '+r.hp+' / '+g.stat(3)+meter(r.hp,g.stat(3))
+ $('#goal').innerHTML=q[0]+'　'+Math.min(r.quota,s.progress[r.z]+r.kills)+' / '+r.quota+meter(s.progress[r.z]+r.kills,r.quota)
+ $('#heat').innerHTML=(r.burst>0?'超载 '+r.burst.toFixed(1)+'s':'超载充能')+meter(r.burst>0?r.burst*25:r.heat,100)
+ $('#timer').textContent=Math.ceil(r.time)+' 秒'
+ $('#boss').innerHTML=r.boss?q[1]+meter(r.boss.hp,r.boss.max):''
+ $('#bag').innerHTML='货舱 '+r.cargo.length+' / '+g.stat(5)+(r.cargo.length===g.stat(5)?' · 满':'')+meter(r.cargo.length,g.stat(5))
+ $('#ammo').innerHTML=id==null?'靠近残骸吸取':'<em>'+types[id][0]+' · '+types[id][1]+'</em>　右键 / 空格'
+ $('#stats').textContent='击倒 '+r.kills+'　'+(r.combo>0?r.chain+' 连击':'')
+}
+function pause(){
+ release()
+ show('暂停出勤','<p>移动 WASD　·　左键瞄准　·　空格发射回收弹</p>',btn('return','提前返厂')+btn('resume','继续出勤','primary'))
+}
+function finish(r){
+ release();save();base();report(r);tone(370,740,.38)
+}
+function options(){
+ show('设置与记录','<p>总击倒 '+num(s.kills)+'　·　最佳连击 '+s.best+'　·　出勤 '+s.runs+' 次</p><p>自动保存到当前浏览器。关卡中关闭页面会丢失本班收获。</p>',btn('mute',s.muted?'开启声音':'关闭声音')+btn('calm',s.calm?'恢复特效':'减少特效')+btn('reset','重置存档')+btn('back','返回','primary'))
+}
+function act(a){
+ if(!audio&&window.AudioContext)audio=new AudioContext()
+ if(audio?.state==='suspended')audio.resume()
+ tone(590,770)
+ if(a.startsWith('buy')){
+  const i=+a.slice(3)
+  if(!g.buy(i))return toast(g.cost(i)===Infinity?'已满级':'还差 '+money(g.cost(i)-s.cash))
+  cards();save();tone(520,1200,.24);return
+ }
+ if(a.startsWith('tab')){tab=+a.slice(3);cards();return}
+ if(a.startsWith('zone')){s.stage=+a.slice(4);base();return}
+ switch(a){
+ case 'back':base();break
+ case 'map':map();break
+ case 'options':options();break
+ case 'mute':s.muted=!s.muted;save();options();break
+ case 'calm':s.calm=!s.calm;save();options();break
+ case 'guide':guide();break
+ case 'book':show('材料图鉴',types.map(([n,f],i)=>'<div class="line"><span style="color:'+zones[i][4]+'">'+n+'</span>'+f+'<em>单价 '+money(Math.round(types[i][2]*6*g.stat(8)/100))+'</em></div>').join(''),btn('guide','返回手册'));break
+ case 'go':s.help?start():guide(true);break
+ case 'launch':start();break
+ case 'pause':pause();break
+ case 'resume':modal.hidden=true;break
+ case 'return':finish(g.finish());break
+ case 'loop':show('开启下一周目？','<p>保留资金、库存与全部强化，重置区域进度。敌人生命提高 52%，出勤报酬与原料产出提升。</p>',btn('map','取消')+btn('again','开始挑战','primary'));break
+ case 'again':s.loop++;s.won=false;s.stage=s.open=0;s.progress.fill(0);base();break
+ case 'reset':show('清除所有进度？','<p>此操作无法撤销。</p>',btn('erase','确认清除')+btn('options','取消','primary'));break
+ case 'erase':Object.assign(s,fresh());g.line=0;tab=0;base();break
+ }
+}
+document.onclick=e=>{const b=e.target.closest('button');if(b){b.blur();act(b.dataset.do)}}
+document.onkeydown=e=>{
+ if(e.code==='Escape'&&!e.repeat){
+  if(g.r)modal.hidden?pause():act('resume')
+  else if(!modal.hidden)base()
+ }
+ if(!g.r||!modal.hidden)return
+ if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
+ keys.add(e.code)
+}
+document.onkeyup=e=>keys.delete(e.code)
+function pointer(e){
+ const b=canvas.getBoundingClientRect()
+ return {x:(e.clientX-b.left)*480/b.width,y:(e.clientY-b.top)*270/b.height}
+}
+hud.oncontextmenu=e=>e.preventDefault()
+hud.onpointerdown=e=>{
+ if(e.target.closest('button'))return
+ hud.setPointerCapture(e.pointerId);aim=pointer(e);right=e.button===2
+ if(right&&g.r){g.r.aim=angle(g.r,aim);g.special()}
+}
+hud.onpointermove=e=>{if(aim)aim=pointer(e)}
+hud.onpointerup=hud.onpointercancel=()=>{aim=null;right=false}
+window.onblur=()=>{if(g.r&&modal.hidden)pause();save()}
+window.onpagehide=save
+function input(){
+ const down=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b))
+ return {x:down('D','Right')-down('A','Left'),y:down('S','Down')-down('W','Up'),aim,alt:right||keys.has('Space')}
+}
+function loop(now){
+ const dt=Math.min(.1,(now-stamp)/1000);stamp=now
+ if(noticeTime>0)noticeTime-=dt
+ if(noticeTime<=0)$('#notice').hidden=true
+ if(!g.r||modal.hidden){
+  clock+=dt;autosave+=dt
+  const sale=g.process(dt)
+  if(autosave>3){autosave=0;save()}
+  if(g.r){
+   music()
+   let left=dt
+   while(left>0){
+    const step=Math.min(left,1/60),result=g.tick(step,input());left-=step
+    if(result){finish(result);break}
+   }
+   if(g.r){field(g,clock,dt);if(frame%4===0)updateHud()}
+  }
+  if(!g.r){
+   const running=s.stock.some(Boolean)
+   belt+=dt*(running?3:1)
+   if(frame%2===0){sky(clock,s.stage);machine(belt,s.stage,running)}
+   if(sale)economy()
+  }
+ }
+ frame++;requestAnimationFrame(loop)
+}
+base();if(failed)toast('存档不可用，请检查浏览器本地存储设置',5)
+requestAnimationFrame(loop)

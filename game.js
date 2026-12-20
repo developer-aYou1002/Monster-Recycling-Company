@@ -1,0 +1,263 @@
+'use strict'
+const zones=[
+ ['苔港堆场','胶王布丁',1,28,115,'#9dea69','#328b75'],
+ ['紫晶矿井','回声翼兽',2.8,55,460,'#da98ff','#9266be'],
+ ['沉铁车站','重装堡垒',7,80,1250,'#92eaff','#457aab'],
+ ['熔炉禁区','熔岩巨像',16,110,3200,'#ff9952','#ac4953'],
+ ['磁暴天台','雷云哨兵',33,145,7200,'#4dffee','#008ca2'],
+ ['零号母巢','吞星核心',65,180,15000,'#ff78b2','#b33f86']
+]
+const types=[
+ ['凝胶','黏滞爆破',1,1,26],['音翼','扇形连射',1.3,.8,44],
+ ['铁矿','贯穿重炮',2.3,2.5,20],['火种','连环爆破',1.7,1.2,34],
+ ['电池','连锁闪电',2,1.6,30],['星核','黑洞牵引',3,2,28]
+]
+const upgrades=[
+ ['脉冲枪','每发伤害',30,15,n=>+(3*1.38**n).toFixed(1)],
+ ['供弹器','每秒射击',60,9,n=>4+n*1.2],
+ ['多重弹道','同时发射',420,4,n=>1+n],
+ ['防护服','耐久',45,8,n=>5+n*2],
+ ['回收磁环','吸附半径',35,7,n=>34+14*n],
+ ['压缩仓','货舱容量',45,12,n=>Math.round(16*1.38**n)],
+ ['增压罐','出勤秒数',100,6,n=>40+n*5],
+ ['改装喷口','弹药威力倍率',70,8,n=>1+n*.5],
+ ['精炼机','售价百分比',70,10,n=>100+n*25],
+ ['传送带','每秒加工',45,10,n=>Math.round(2*1.6**n)],
+ ['巡猎无人机','协战机数量',700,4,n=>n],
+ ['分拣机械臂','免费发射概率 %',180,6,n=>n*12]
+]
+function fresh(){
+ return {cash:0,lv:upgrades.map(()=>0),stage:0,open:0,progress:zones.map(()=>0),stock:types.map(()=>0),
+  kills:0,runs:0,sales:0,loop:0,won:false,muted:false,calm:false,best:0,help:false}
+}
+const TAU=Math.PI*2, distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
+const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)
+function move(o,a,v){o.x+=Math.cos(a)*v;o.y+=Math.sin(a)*v}
+function nearest(list,p){
+ let best=Infinity,found
+ for(const e of list){
+  if(e.dead)continue
+  const d=distance(e,p)
+  if(d<best){best=d;found=e}
+ }
+ return found
+}
+class Game{
+ constructor(save=fresh(),fx=()=>{}){
+  this.s=save;this.fx=fx;this.line=0
+ }
+ stat(i){return +upgrades[i][4](this.s.lv[i]).toFixed(2)}
+ cost(i){
+  const l=this.s.lv[i]
+  return l>=upgrades[i][3]?Infinity:Math.round(upgrades[i][2]*([2,10].includes(i)?4:1.83)**l)
+ }
+ buy(i){
+  const cost=this.cost(i)
+  if(this.r||this.s.cash<cost)return false
+  this.s.cash-=cost;this.s.lv[i]++
+  return true
+ }
+ // 库存按入库区域锁定基础价值，精炼倍率在出售时计算。
+ process(dt){
+  const q=this.s.stock
+  if(!q.some(Boolean)){this.line=0;return 0}
+  this.line+=dt*this.stat(9)
+  let total=0
+  while(this.line>=1){
+   const i=q.findIndex(Boolean)
+   if(i<0){this.line=0;break}
+   const n=Math.min(Math.floor(this.line),q[i])
+   q[i]-=n;this.line-=n
+   total+=Math.round(types[i][2]*6*this.stat(8)/100)*n
+  }
+  this.s.cash+=total;this.s.sales+=total
+  return total
+ }
+ start(){
+  const s=this.s,z=s.stage,zone=zones[z]
+  this.r={x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
+   enemies:[],shots:[],drops:[],hazards:[],cargo:[],kills:0,burst:0,heat:0,
+   spawn:0,gun:0,alt:0,hurt:0,drone:0,spent:0,peak:0,chain:0,combo:0,
+   power:zone[2]*1.52**s.loop,quota:zone[3],boss:null,clear:false,aim:0}
+  for(let i=0;i<7;i++)this.spawn(i*TAU/7,86)
+ }
+ spawn(a=Math.random()*TAU,d=290,boss=false){
+  const r=this.r,z=r.z
+  const id=boss||Math.random()<.56?z:Math.floor(Math.random()*(z+1))
+  const hp=boss?zones[z][4]*1.52**this.s.loop:types[id][3]*r.power*5
+  const e={x:r.x,y:r.y,id,hp,max:hp,boss,size:boss?19:7,slow:0,flash:0,
+   phase:a,cd:1.6,speed:boss?15:types[id][4]*(.85+Math.random()*.35)}
+  move(e,a,d)
+  e.x=clamp(e.x,11,469);e.y=clamp(e.y,42,239)
+  if(distance(e,r)<64)e.x=r.x<240?420:60
+  r.enemies.push(e)
+  if(boss){r.boss=e;r.time=Math.max(25,r.time);this.fx('boss',e)}
+ }
+ hurt(){
+  const r=this.r
+  if(r.hurt>0)return
+  r.hp--;r.hurt=1.1;this.fx('hurt',r)
+ }
+ damage(e,n,a){
+  if(e.dead)return
+  const r=this.r
+  e.hp-=n;e.flash=.07
+  if(!e.boss)move(e,a,1.4)
+  if(e.hp>0)return
+  e.dead=true;r.kills++;r.chain=r.combo>0?r.chain+1:1;r.combo=1.25
+  r.peak=Math.max(r.peak,r.chain)
+  this.fx('kill',e)
+  if(e.boss){r.clear=true;return}
+  r.drops.push({x:e.x,y:e.y,id:e.id})
+  if(r.burst<=0){
+   r.heat+=5+Math.min(5,r.chain)
+   if(r.heat>=100){r.burst=4;r.heat=0;this.fx('burst',r)}
+  }
+ }
+ fire(p,a,n,kind=-1){
+  const b={x:p.x,y:p.y,a,n,kind,life:1.55,hits:new Set()}
+  move(b,a,6);this.r.shots.push(b)
+ }
+ special(){
+  const r=this.r
+  if(!r.cargo.length||r.alt>0)return
+  const id=r.cargo.at(-1),n=this.stat(0)*this.stat(7)*5
+  if(Math.random()*100>=this.stat(11)){r.cargo.pop();r.spent++}
+  r.alt=.32
+  this.fx('alt',r)
+  if(id===1)for(let i=-3;i<=3;i++)this.fire(r,r.aim+i*.14,n,id)
+  else this.fire(r,r.aim,n,id)
+ }
+ impact(b,e){
+  const r=this.r,k=b.kind
+  b.hits.add(e)
+  this.damage(e,b.n,b.a)
+  if(k===2)return
+  b.life=0
+  if(k<0||k===1)return
+  this.fx('boom',b)
+  if(k===4){
+   let from=e
+   for(let i=0;i<8;i++){
+    const target=nearest(r.enemies.filter(t=>!b.hits.has(t)),from)
+    if(!target||distance(target,from)>96)break
+    this.fx('arc',from,target);this.damage(target,b.n,b.a)
+    b.hits.add(target);from=target
+   }
+   return
+  }
+  for(const t of r.enemies){
+   const d=distance(t,b)
+   if(d>(k===5?94:k===3?66:46))continue
+   if(k===0)t.slow=3
+   if(k===5&&!t.boss)move(t,angle(t,b),d*.75)
+   if(t!==e||k===3)this.damage(t,b.n,b.a)
+  }
+ }
+ shoot(dt,input){
+  const r=this.r,enemy=nearest(r.enemies,r)
+  const target=input.aim||enemy
+  if(target)r.aim=angle(r,target)
+  if(input.alt)this.special()
+  if(enemy&&r.gun<=0){
+   const count=this.stat(2)+(r.burst>0?2:0)
+   for(let j=0;j<count;j++)this.fire(r,r.aim+(j-(count-1)/2)*.105,this.stat(0))
+   r.gun=1/(this.stat(1)*(r.burst>0?2:1))
+   this.fx('fire',r)
+  }
+  if(enemy&&r.drone<=0){
+   for(let i=0;i<this.stat(10);i++){
+    const d=this.drone(i)
+    this.fire(d,angle(d,nearest(r.enemies,d)),this.stat(0)*2)
+   }
+   r.drone=.19
+  }
+  for(const b of r.shots){
+   b.life-=dt;move(b,b.a,dt*305)
+   for(const e of r.enemies){
+    if(e.dead||b.hits.has(e)||distance(e,b)>e.size+(b.kind<0?2:6))continue
+    this.impact(b,e)
+    if(b.life<=0)break
+   }
+  }
+  r.shots=r.shots.filter(b=>b.life>0&&b.x>=0&&b.x<=480&&b.y>=20&&b.y<=255)
+ }
+ drone(i){
+  const r=this.r,d={x:r.x,y:r.y}
+  move(d,r.elapsed*2+i*TAU/this.stat(10),21);return d
+ }
+ volley(e){
+  const r=this.r,id=e.id
+  const count=[5,3,8,12,5,16][id],a=angle(e,r)
+  for(let i=0;i<count;i++){
+   const dir=id===1||id===4?a+(i-(count-1)/2)*.26:a+i*TAU/count
+   r.hazards.push({x:e.x,y:e.y,a:dir,v:[47,105,52,62,98,69][id],life:5})
+  }
+  if(id===0||id===5)this.spawn(a+Math.PI,80)
+  e.cd=[2.7,1.2,2,2.2,1.3,1.65][id]
+ }
+ enemies(dt){
+  const r=this.r
+  for(const e of r.enemies){
+   if(e.dead)continue
+   e.slow-=dt;e.flash-=dt;e.cd-=dt
+   const a=angle(e,r)
+   if(e.boss&&e.cd<=0)this.volley(e)
+   const wiggle=e.id===1?.65*Math.sin(r.elapsed*6+e.phase):0
+   move(e,a+wiggle,e.speed*dt*(e.slow>0?.3:1))
+   if(distance(e,r)<e.size+6){
+    this.hurt();move(e,a,-18)
+   }
+  }
+  for(const h of r.hazards){
+   move(h,h.a,h.v*dt);h.life-=dt
+   if(distance(h,r)<7){this.hurt();h.life=0}
+  }
+  r.hazards=r.hazards.filter(h=>h.life>0)
+  r.enemies=r.enemies.filter(e=>!e.dead)
+ }
+ collect(dt){
+  const r=this.r
+  for(const d of r.drops){
+   if(r.cargo.length>=this.stat(5))break
+   const dist=distance(d,r)
+   if(dist>this.stat(4))continue
+   if(dist<9){d.taken=true;r.cargo.push(d.id);this.fx('pick',d)}
+   else move(d,angle(d,r),dt*195)
+  }
+  r.drops=r.drops.filter(d=>!d.taken)
+ }
+ tick(dt,input={}){
+  const r=this.r
+  for(const k of ['time','gun','alt','hurt','burst','spawn','combo','drone'])r[k]-=dt
+  r.elapsed+=dt
+  if(input.x||input.y)move(r,Math.atan2(input.y,input.x),dt*96)
+  r.x=clamp(r.x,10,470);r.y=clamp(r.y,43,238)
+  if(!r.boss&&this.s.progress[r.z]+r.kills>=r.quota)this.spawn(Math.random()*TAU,130,true)
+  if(r.spawn<=0&&r.enemies.length<88){
+   this.spawn()
+   r.spawn=(r.boss?1.5:1)*(.6-r.z*.065)/(1+r.elapsed*.033)
+  }
+  this.shoot(dt,input);this.enemies(dt);this.collect(dt)
+  if(r.clear||r.time<=0||r.hp<=0)return this.finish()
+ }
+ finish(){
+  const r=this.r,s=this.s,z=r.z
+  s.runs++;s.kills+=r.kills;s.best=Math.max(s.best,r.peak)
+  s.progress[z]=Math.min(r.quota,s.progress[z]+r.kills)
+  const counts=types.map(()=>0)
+  for(const id of r.cargo){counts[id]++;s.stock[id]+=1+z+s.loop}
+  const pay=Math.round((r.kills*(1+z)+r.cargo.length*2)*(1+s.loop))
+  const bonus=r.clear?Math.round(160*zones[z][2]*(1+s.loop)):0
+  s.cash+=pay+bonus
+  if(r.clear){
+   s.progress[z]=0
+   if(z===5)s.won=true
+   else{s.open=Math.max(z+1,s.open);s.stage=z+1}
+  }
+  this.r=null
+  return {...r,counts,pay,bonus}
+ }
+}
+if(typeof module!=='undefined')module.exports={Game,fresh,zones,types,upgrades}
