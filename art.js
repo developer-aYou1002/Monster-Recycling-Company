@@ -1,7 +1,8 @@
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
 ctx.imageSmoothingEnabled=false
 const sheet=new Image()
-sheet.src='art/crew.png'
+sheet.src='art/crew14.png'
+ctx.scale(2,2)
 const ink='#17152b',steel='#474968',edge='#797c98',gold='#ffd261',aqua='#69ffde'
 const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function disk(x,y,r,c){
@@ -12,13 +13,6 @@ function line(x,y,X,Y,c,width=1){
 }
 function ring(x,y,r,c){
  ctx.strokeStyle=c;ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke()
-}
-function sprite(id,x,y,k=1,flip=false,squash=0){
- if(!sheet.naturalWidth)return
- ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(flip?-1:1,1)
- const h=18*k-squash
- ctx.drawImage(sheet,id%4*17,Math.floor(id/4)*18,17,18,-Math.round(8*k),9*k-h,Math.round(17*k),h)
- ctx.restore()
 }
 function rand(i){const n=Math.sin(i*53.78+7)*19321;return n-Math.floor(n)}
 function beam(x,y,w,h){
@@ -73,47 +67,6 @@ function sky(t,z){
  for(let i=0;i<80;i++)rect(rand(i)*293,210+rand(i+11)*54,i%9+1,1,steel)
  if(z)rect(0,30,320,165,shadowTint(z)+'30')
 }
-function machine(t,z,busy){
- // 进料口、飞轮和传送带共用时间轴，运行时同步加速。
- for(const i of [0,1]){
-  const x=168+i*8
-  rect(x,128,33,6,ink);rect(x+1,129,31,3,edge)
-  rect(x,128,6,55,ink);rect(x+1,129,3,52,steel)
-  for(let j=0;j<3;j++)rect(x-1,136+j*16,8,3,'#a9694b')
- }
- beam(188,116,78,76);beam(198,106,57,12);tape(202,109,49)
- for(let i=0;i<3;i++){
-  beam(203+i*17,92,12,16);rect(206+i*17,95,6,10,i===Math.floor(t*3)%3?gold:'#ab5559')
- }
- beam(247,132,28,62);beam(255,166,26,29)
- rect(194,123,49,64,'#c7573d');rect(195,123,47,5,gold)
- rect(195,128,47,10,'#fb953a');rect(199,131,9,3,ink);rect(228,131,9,3,ink)
- beam(184,142,58,49);rect(189,146,48,39,ink)
- for(let i=0;i<7;i++){
-  const d=Math.round(3*Math.sin(t*5+i))
-  rect(191+i*6,147,4,7+d,edge);rect(191+i*6,177+d,4,6-d,edge)
- }
- rect(193,158,40,14,'#274354')
- for(let i=0;i<6;i++)rect(196+i*6,160,3,10,busy?aqua:'#31abac')
- disk(260,151,11,ink);disk(260,151,9,edge);disk(260,151,7,steel)
- for(let i=0;i<4;i++)rect(259+5*Math.sin(t+i*1.57),150+5*Math.cos(t+i*1.57),3,3,ink)
- for(let i=0;i<3;i++)rect(260,171+i*5,15,2,ink)
- beam(-4,181,228,16)
- for(let x=1;x<220;x+=12){disk(x,189,4,ink);disk(x,189,2,edge)}
- for(let i=0;i<22;i++)rect(i*10+t*15%10,182,8,2,'#b4b3c5')
- for(let i=0;i<4;i++){
-  const x=(i*57+t*15)%228-14
-  if((z+i)%(z+1)===0){
-   ctx.save();ctx.translate(Math.round(x),169);ctx.scale(1.15,1.15)
-   blob({phase:i},t);ctx.restore()
-  }else sprite(1+(z+i)%(z+1),x,170,1.25,false,Math.round(Math.sin(t*4+i)))
-  rect(x-12,172,25,9,'#9f4738');rect(x-12,172,25,2,gold)
-  for(let j=0;j<3;j++)rect(x-10+j*8,175,5,4,'#f39637')
- }
- ctx.save();ctx.translate(59,178);ctx.scale(1.65,1.65)
- operator({x:0,y:0,aim:0},t);ctx.restore()
- beam(65,177,28,12);rect(68,180,21,3,aqua);tape(38,201,58)
-}
 const particles=[]
 function effect(type,e,d){
  combatText(type,e,d)
@@ -131,6 +84,7 @@ function field(g,t,dt){
  stations(r,t);warningArt(r)
  ring(r.x,r.y,g.stat(4),r.cargo.length<capacity(g)?'#60ffdc55':'#ffbf4255')
  for(const d of r.drops)crate(d,t)
+ for(const e of r.debris)actor(e,r,t)
  for(const e of r.enemies){
   actor(e,r,t)
   if(e.armor){
@@ -158,7 +112,10 @@ function field(g,t,dt){
  }
  showImpacts(dt)
  if(r.hurt>0)ring(r.x,r.y,14,r.hitTime>0?'#ff7291':aqua)
+ const back=Math.sin(r.aim)<-.62
+ if(back)weaponBarrel(g,t)
  operator(r,t)
+ if(!back)weaponBarrel(g,t)
  weaponArt(g,t)
 
  for(let i=particles.length-1;i>=0;i--){
@@ -259,7 +216,6 @@ function crate(d,t){
 }
 function weaponArt(g,t){
  const r=g.r,x=r.x,y=r.y
- weaponBarrel(g,t)
  if(r.burst>0){
   for(let i=0;i<3;i++){
    const a=t*5+i*TAU/3

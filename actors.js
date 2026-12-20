@@ -1,84 +1,33 @@
 function shadeAt(x,y,w){
  rect(x-w+3,y-2,2*w-6,6,'#10112999');rect(x-w,y,2*w,3,'#12142abb')
 }
-function operator(r,t){
- const gait=r.stride||0,walk=r.walking,side=Math.cos(r.aim)<0?-1:1
- const step=walk?Math.sin(gait):0
- const bounce=walk?Math.round(Math.abs(step)*2):Math.round(Math.sin(t*3)*.65)
- shadeAt(r.x,r.y+10,12)
- ctx.save();ctx.translate(Math.round(r.x),Math.round(r.y));ctx.scale(side,1)
- for(const k of [-1,1]){
-  const u=Math.round(k*(4+3*step)),v=Math.round(Math.min(k*step,0)*3)
-  rect(u-3,4+v,6,8,ink);rect(u-2,5+v,4,4,'#546183')
-  rect(u-3,9+v,8,4,ink);rect(u-2,9+v,6,2,'#985049')
- }
- ctx.translate(0,-bounce)
- // 储液罐、风巾和面罩分开绘制，保持脚步、呼吸和枪口各自的节奏。
- const tail=Math.round(Math.sin(gait+t*6)*2)
- rect(-15,tail,7,3,'#e94e37');rect(-11,0,8,3,'#ff8b41')
- rect(-12,-7,8,16,ink);rect(-11,-5,5,12,'#ac4d33');rect(-10,-4,3,8,gold)
- rect(-10,-2,3,4,aqua);rect(-8,0,16,9,ink)
- rect(-6,1,12,6,'#e8652c');rect(-3,2,6,5,'#5b4156')
- rect(-1,3,3,2,'#ffdd6c');rect(-8,-2,13,4,'#ba3a37')
- rect(-8,-12,17,13,ink);rect(-6,-15,13,5,ink)
- rect(-7,-11,15,11,'#c96228');rect(-6,-13,13,4,'#fb9731')
- rect(-4,-14,9,2,gold);rect(-5,-12,6,2,'#fff6b2')
- rect(-1,-14,2,5,'#ffb332');rect(4,-13,2,4,'#cd5625')
- rect(-4,-8,14,8,ink);rect(-3,-7,12,5,'#137a94')
- rect(-2,-7,10,3,aqua);rect(-1,-7,4,2,'#f4ffff');rect(6,-7,1,2,'white')
- rect(-9,-9,20,2,ink);rect(-8,-10,18,2,gold)
- rect(-9,-6,5,6,ink);rect(-8,-5,3,4,'#fa922b')
- rect(-7,-4,1,2,'#ffe580')
+function cel(row,frame,x,y,size,flip=false){
+ if(!sheet.naturalWidth)return
+ ctx.save();ctx.translate(Math.round(x*2)/2,Math.round(y*2)/2)
+ if(flip)ctx.scale(-1,1)
+ ctx.drawImage(sheet,(frame&7)*48,row*48,48,48,-size/2,-size/2,size,size)
  ctx.restore()
 }
-function blob(e,t){
- const f=t*7+e.phase,j=Math.max(0,Math.sin(f)),lift=Math.round(j*3)
- const blink=Math.sin(f*.32)>.985
- ctx.translate(0,-lift)
- const wide=lift===0?1:0
- for(let y=-6;y<=6;y++){
-  const w=[4,6,7,7,8,8,8,9,9,9,9,8,6][y+6]+wide
-  rect(-w,y,2*w+1,1,'#122331')
-  if(y!==-6&&y!==6)rect(1-w,y,2*w-1,1,y>=4?'#139884':y>=2?'#41cc6b':'#91ec61')
- }
- rect(-4,-5,8,1,'#d7ff8c');rect(-6,-3,3,2,'#eaffb2')
- rect(-7,-1,1,2,'#c6fa89');rect(-4,4,5,1,'#5cdd6e')
- for(const x of [-2,4]){
-  rect(x,blink?1:-2,2,blink?1:4,'#1a2033')
-  if(!blink)rect(x,-2,1,1,'#f0ffff')
- }
- rect(1,2,2,1,'#205754')
- rect(0,-8,1,3,'#319353');rect(-3,-9,3,2,'#5bb34e');rect(1,-10,3,2,'#b1f572')
+function operator(r,t){
+ shadeAt(r.x,r.y+11,12)
+ const row=Math.sin(r.aim)<-.62?2:r.walking?1:0
+ cel(row,r.walking?r.stride*8/TAU:row?2:t*6,r.x,r.y-2,36,Math.cos(r.aim)<0)
 }
 function actor(e,r,t){
- const sign=e.x>r.x?-1:1,phase=t*9+e.phase
- shadeAt(e.x,e.y+e.size*.82,e.size+2)
+ shadeAt(e.x,e.y+e.size*.82,Math.max(5,e.size+2-(e.height||0)*.22))
  if(e.boss)return guardian(e,t)
  ctx.save()
- const push=e.flash>0?(e.boss?1:2)*e.flash/.07:0
- const dir=angle(r,e)
- ctx.translate(Math.round(e.x+push*Math.cos(dir)),Math.round(e.y+push*Math.sin(dir)))
- ctx.scale(sign,1)
- if(e.flash>0&&!g.s.calm)ctx.filter='brightness(175%)'
- if(!e.id){
-  blob(e,t)
- }else{
-  const k=1.15,f=Math.sin(phase)
-  if(e.id===1){
-   for(let s of [-1,1]){
-    const w=6
-    for(let j=0;j<w;j++){
-     const y=Math.round(f*(j+1)*.87)
-     rect(s*(j+Math.round(6*k)),y-3,2,6,'#2b1c4d')
-     rect(s*(j+Math.round(6*k)),y-3,2,3,'#c589ff')
-    }
-   }
+ const y=e.y-(e.height||0)
+ if(e.dead){
+  ctx.globalAlpha=Math.min(1,e.remaining*7)
+  if(!g.s.calm){
+   line(e.x,y,e.x-e.vx*.085,y-e.vy*.085,pigment(e.id)+'aa',3)
+   ctx.translate(e.x,y);ctx.rotate(Math.sign(e.vx)*Math.sin(e.remaining*8)*.42);ctx.translate(-e.x,-y)
   }
-  sprite(1+e.id,0,f*k,k,false,Math.round(1.5*f))
-  if(e.id===3)rect(-3,-10+3*f,2,3,gold)
-  if(e.id===4)rect(-2,5*k,4,3+Math.round(2*f),aqua)
-  if(e.id===5)for(let j=-1;j<=1;j++)rect(j*5+Math.round(f*2),5*k,2,4,'#dc65a0')
  }
+ if(e.flash>.02&&!g.s.calm)ctx.filter='brightness(175%)'
+ const frame=e.dead?Math.min(7,(.36-e.remaining)*8/.36):e.anim+e.phase*4
+ cel((e.dead?9:3)+e.id,frame,e.x,y-1,[28,27,26,28,26,26][e.id],e.x>r.x)
  ctx.restore()
 }
 // 六个首领均以实际碰撞中心为轴绘制。外侧装甲只负责提示阶段与开火时机。
@@ -90,7 +39,8 @@ function guardian(e,t){
  ctx.translate(Math.round(e.x),Math.round(e.y))
  if(e.flash>.03&&!g.s.calm)ctx.filter='brightness(150%)'
  if(e.id===0){
-  ctx.save();ctx.scale(2.42,2.25);blob(e,t);ctx.restore()
+  ctx.save();ctx.beginPath();ctx.rect(-34,-20,68,48);ctx.clip()
+  cel(3,3+Math.floor(t*5)%3,0,0,72);ctx.restore()
   for(let j=-1;j<=1;j++){
    const h=7+(j===0?4:0)
    rect(j*8-3,-19-h,6,h,ink);rect(j*8-2,-19-h,4,h,gold)
@@ -107,7 +57,7 @@ function guardian(e,t){
     rect(sign*(9+j),y+1,1,2,'#ffb7f5')
    }
   }
-  sprite(2,0,3*f,2.3,false)
+  cel(4,t*12,0,0,64)
   mineral(-2,17,14,1)
  }else if(e.id===2){
   for(let sign of [-1,1]){
@@ -138,7 +88,7 @@ function guardian(e,t){
    for(let j=0;j<5;j++)rect(x-4,-11+5*j,9,3,j===Math.floor(t*9)%5?'#fff':c)
    line(x,-16,s*12,-23+f*2,c,2);line(s*12,-23+f*2,0,-14,c,2)
   }
-  sprite(5,0,2*f,2.2)
+  cel(7,t*11,0,0,58)
   ring(0,0,20,c+'77')
  }else{
   for(let i=0;i<6;i++){

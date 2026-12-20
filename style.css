@@ -102,3 +102,9 @@ strong{color:#70fbdc}
 #hud.hot #ammo{color:#ffedcb}
 #heat meter,#health meter,#bag meter{height:1.55cqw}
 #stats{font-size:1.16cqw}
+.lot{display:grid;grid-template-columns:12% 32% 17% 22% 17%;padding:.55cqw 0;align-items:center;border-bottom:1px solid #373854}
+.lot b{color:var(--color)}
+.lot span:first-child{color:#aaaec7;text-align:center;margin-right:1cqw;border-radius:.32cqw;background:#111328}
+.lot span.live:first-child{background:var(--color);color:#101328}
+.lot em{text-align:right}
+.receipts{background:#111328;padding:.85cqw;display:flex;justify-content:space-between;font-size:1.2cqw}

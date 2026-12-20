@@ -26,6 +26,12 @@ function tone(freq,end,dur=.08,vol=.035,wave='square'){
  o.connect(v).connect(mixer());o.start();o.stop(t+dur)
 }
 function eventFx(type,e,d){
+ if(type==='sale'){ship(e);return}
+ if(type==='crash'){
+  animateEvent('hit',e)
+  if(clock-lastBounce>.09){lastBounce=clock;tone(164,53,.08,.034,'triangle')}
+  return
+ }
  animateEvent(type,e);effect(type,e,d);combatSound(type)
  if(type==='bounce'&&clock-lastBounce>.09){lastBounce=clock;tone(510,950,.1,.025,'triangle')}
  if(type==='call')toast('进入光圈停留片刻 · 绿站卸货修复，金站弹药超载',2.6)
@@ -48,7 +54,7 @@ function music(){
  if(n%4===0)tone(98,36,.16,.05,'sine')
  beat=(Math.floor(clock*4)+1)/4
 }
-let tab=0,clock=0,autosave=0,stamp=0,belt=0,frame=0
+let tab=0,clock=0,autosave=0,stamp=0,belt=0,beltOut=0,frame=0
 const hints=[
  '脉冲枪自动瞄准最近的怪物。按住左键可以手动集火，贴近目标让多发子弹同时命中。',
  '靠近残骸自动吸取。货舱满了也能继续战斗，发射回收弹就能腾出空间。',
@@ -70,7 +76,12 @@ function economy(){
  $('#wallet').textContent=money(s.cash)
  const stock=s.stock.reduce((a,b)=>a+b,0)
  const eta=stock?'清空约 '+Math.ceil(stock/g.stat(9))+' 秒':'精炼售价 '+g.stat(8)+'%'
- $('#factory').innerHTML='<div class="line"><span><strong>●</strong>　回收车间</span><span>待加工　'+num(stock)+' 件</span><span class="gold">'+g.stat(9)+' 件 / 秒</span>'+'<button id="tools" data-do="designs">⚙ '+toolLabel()+'</button>'+btn('line','生产明细')+'</div><small>累计销售 '+money(s.sales)+'　·　'+eta+'　·　出勤 '+s.runs+' 次</small>'
+ const factory=$('#factory')
+ if(!factory.children.length)factory.innerHTML='<div class="line"><span><strong>●</strong>　回收车间</span><span id="stock"></span><span id="rate" class="gold"></span><button id="tools" data-do="designs"></button>'+btn('line','生产明细')+'</div><small></small>'
+ $('#stock').textContent='待加工　'+num(stock)+' 件'
+ $('#rate').textContent=g.stat(9)+' 件 / 秒'
+ $('#tools').textContent='⚙ '+toolLabel()
+ $('#factory small').textContent='累计销售 '+money(s.sales)+'　·　'+eta+'　·　出勤 '+s.runs+' 次'
  for(let i=tab*4;i<tab*4+4;i++){
   const p=$('#price'+i),cost=g.cost(i)
   p.textContent=cost===Infinity?'MAX':money(cost)
@@ -81,7 +92,7 @@ function base(){
  modal.hidden=true;hud.hidden=true;$('#base').hidden=false
  const z=s.stage,q=zones[z],remaining=q[3]-s.progress[z]
  $('#mission').innerHTML='<small>SECTOR　0'+(z+1)+'　/　06　·　第 '+(s.loop+1)+' 周目</small><h1>'+q[0]+'</h1><p>'+'击倒 '+s.progress[z]+'/'+q[3]+'　·　'+types[z][0]+' '+s.delivered[z]+'/'+orders[z]+'<br>'+(!remaining&&s.delivered[z]>=orders[z]?'首领已现身':'完成双目标迎战')+'　'+q[1]+'</p>'
- sky(clock,s.stage);machine(belt,s.stage,s.stock.some(Boolean));cards();save()
+ sky(clock,s.stage);machine();cards();save()
 }
 function show(title,content,actions){
  modal.innerHTML='<div class="box"><h2>'+title+'</h2>'+content+'<div class="line">'+actions+'</div></div>'
@@ -141,13 +152,21 @@ function finish(r){
  base();report(r);tone(370,740,.38)
 }
 function linePanel(){
- show('生产明细 · 自动加工','<p>每秒处理 '+g.stat(9)+' 件原料，按表格顺序加工。出勤时继续运转。</p><div id="ledger"></div>',btn('back','返回'))
+ show('生产明细 · 自动加工','<p>每秒加工 '+g.stat(9)+' 件，按下表顺序进料。出勤期间继续运转。</p><div id="ledger"></div>',btn('back','返回'))
  ledger()
 }
 function ledger(){
  const panel=$('#ledger')
  if(!panel||modal.hidden)return
- panel.innerHTML=types.map(([name,,v],i)=>'<div class="line"><span style="color:'+pigment(i)+'">'+name+' → '+products[i]+'</span>库存 '+s.stock[i]+'　已售 '+s.crafted[i]+'<em>'+money(Math.round(6*v*g.stat(8)/100))+' / 件</em></div>').join('')
+ const next=s.stock.findIndex(Boolean),stock=s.stock.reduce((a,b)=>a+b,0)
+ const state=next<0?'全线待机　·　出发回收原料':types[next][0]+' 加工中　·　约 '+Math.ceil((stock-g.line)/g.stat(9))+' 秒清空'
+ const rows=types.map(([name,,v],i)=>{
+  const c=pigment(i),active=i===next
+  const status=active?'冲压':s.stock[i]?'排队':'待机'
+  return '<div class="lot" style="--color:'+c+'"><span class="'+(active?'live':'')+'">'+status+'</span><b>'+name+' → '+products[i]+'</b><span>余 '+num(s.stock[i])+'</span><span>已售 '+num(s.crafted[i])+'</span><em>'+money(Math.round(6*v*g.stat(8)/100))+' / 件</em></div>'
+ }).join('')
+ const receipts=shipments.slice(-3).reverse().map(b=>'<span>'+products[b.id]+' ×'+num(b.units)+' <em>+'+num(b.revenue)+'</em></span>').join('')
+ panel.innerHTML='<div class="line"><strong>'+state+'</strong>累计 '+money(s.sales)+'</div>'+rows+'<p>本次打开游戏 · 最近三批成交</p><div class="receipts">'+(receipts||'等待首批出货')+'</div>'
 }
 function options(){
  show('设置与记录','<p>总击倒 '+num(s.kills)+'　·　最佳连击 '+s.best+'　·　出勤 '+s.runs+' 次</p><p>自动保存到当前浏览器。关卡中关闭页面会丢失本班收获。</p>',btn('mute',s.muted?'开启声音':'关闭声音')+btn('calm',s.calm?'恢复特效':'减少特效')+btn('export','导出')+btn('import','导入')+btn('reset','重置存档')+btn('back','返回','primary'))
@@ -197,8 +216,8 @@ function act(a){
  case 'reset':show('清除所有进度？','<p>此操作无法撤销。</p>',btn('erase','确认清除')+btn('options','取消','primary'));break
  case 'export':downloadSave();break
  case 'import':selectSave();break
- case 'restore':protectedSave=failed=false;Object.assign(s,imported);g.line=0;tab=0;base();break
- case 'erase':protectedSave=failed=false;Object.assign(s,fresh());g.line=0;tab=0;base();break
+ case 'restore':protectedSave=failed=false;Object.assign(s,imported);g.line=0;shipments.length=0;tab=0;base();break
+ case 'erase':protectedSave=failed=false;Object.assign(s,fresh());g.line=0;shipments.length=0;tab=0;base();break
  }
 }
 document.onclick=e=>{const b=e.target.closest('button');if(b){b.blur();act(b.dataset.do)}}
@@ -268,8 +287,9 @@ function loop(now){
   }
   if(!g.r&&!finale){
    const running=s.stock.some(Boolean)
-   belt+=dt*(running?3:1)
-   if(frame%2===0){sky(clock,s.stage);machine(belt,s.stage,running)}
+   if(running)belt+=dt*Math.min(4,g.stat(9))
+   if(shipments.length&&clock-shipments.at(-1).at<.94)beltOut+=dt*2.83
+   if(frame%2===0){sky(clock,s.stage);machine()}
    if(sale){economy();ledger()}
   }
  }

@@ -1,8 +1,10 @@
-# 怪物回收公司 1.3
+# 怪物回收公司 1.4
 
 俯视角像素战斗增量游戏。你是苔港回收公司的第一名外勤员。打倒怪物、吸走残骸，带回车间加工。也可以把货物直接当弹药，用一份凝胶轰掉一群怪物的护甲。
 
-![车间](preview/factory.png)
+[观看 33.6 秒实机录像](preview/出勤到出货.mp4) · [生产明细](preview/sales14.png) · [验收记录](验收.md)
+
+![车间](preview/line14.png)
 
 ## 开始游戏
 
@@ -17,6 +19,14 @@
 | Q | 轮换材料种类 |
 | Esc | 暂停或继续 |
 | 返厂 | 提前结算并保留已拾取的货物 |
+
+## 1.4 从击飞到出货
+
+![回收员正背面和六种怪物的移动与击倒](preview/crew14.gif)
+
+- **战斗**　把怪群引到墙边再引爆罐体。轻怪飞得更远，重甲会吸收更多冲量。飞出去的怪能撞开邻居，落地前会散成碎块。碰撞改变站位，不额外扣血。材料留在命中点，沿原路线回收即可。
+- **工厂**　返厂后看左侧进料、冲压、装箱。原料按生产明细顺序排队，高速出货时同类产品合箱。库存清空后最后一批箱子送出，流水线停机。
+- **对账**　生产明细中高亮当前加工的材料。最近三批成交仅保留在当前游戏会话，库存、累计销量和金币随存档保存。出勤时也会继续加工。
 
 ## 1.3 战场重绘与打击反馈
 
@@ -77,7 +87,7 @@
 
 ## 制作和验证
 
-源图为 art/crew.txt 与精灵表 art/crew.png。地形、角色、首领和爆炸分别由 scenery.js、actors.js 与 feedback.js 等脚本绘制，音乐及音效使用 Web Audio 合成。运行时无需安装依赖。开发验证使用 Node.js 24、桌面 Chrome 与 playwright-core 1.66.1。
+当前图集为 [crew14.png](art/crew14.png)，每格 48×48，运行时画布 960×540。执行 `node art/draw.cjs` 生成 [像素网格](art/crew14.txt)，再用 pixel-art-code 的 `python pixelart.py sheet art/crew14.txt -o art/crew14.png --columns 8` 渲染。使用已安装的 playwright-core、Chrome 和 FFmpeg，可执行 `node art/demo.cjs ../../../work/mrc/frames` 生成动作预览。地形、角色、首领和爆炸分别由 scenery.js、actors.js 与 feedback.js 等脚本绘制，音乐及音效使用 Web Audio 合成。运行时无需安装依赖。开发验证使用 Node.js 24、桌面 Chrome 与 playwright-core 1.66.1。
 
 ```sh
 node build.cjs

@@ -1,4 +1,5 @@
 'use strict'
+const physics=typeof module==='undefined'?motion:require('./motion')
 const rules=typeof module==='undefined'?{orders,demand,warningStep}:require('./contracts')
 const dispatch=typeof module==='undefined'?{dispatchState,stationStep,capacity,pulse}:require('./dispatch')
 const workshop=typeof module==='undefined'?{loadout,toolStep,canisters,trigger}:require('./arsenal')
@@ -81,7 +82,9 @@ class Game{
    if(i<0){this.line=0;break}
    const n=Math.min(Math.floor(this.line),q[i])
    q[i]-=n;this.line-=n;this.s.crafted[i]+=n
-   total+=Math.round(types[i][2]*6*this.stat(8)/100)*n
+   const revenue=Math.round(types[i][2]*6*this.stat(8)/100)*n
+   total+=revenue
+   this.fx('sale',{id:i,units:n,revenue})
   }
   this.s.cash+=total;this.s.sales+=total
   return total
@@ -89,7 +92,7 @@ class Game{
  start(){
   const s=this.s,z=s.stage,zone=zones[z]
   this.r={...dispatch.dispatchState(),tool:workshop.loadout(s),tanks:workshop.canisters(z),detonations:0,x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
-   enemies:[],shots:[],drops:[],hazards:[],cargo:[],packed:[],kills:0,burst:0,heat:0,
+   enemies:[],debris:[],shots:[],drops:[],hazards:[],cargo:[],packed:[],kills:0,burst:0,heat:0,
    hitTime:0,spawn:0,gun:0,alt:0,hurt:0,drone:0,warnings:[],warnCD:4,local:0,salvos:0,spent:0,peak:0,chain:0,combo:0,
    power:zone[2]*1.52**Math.min(5,s.loop),quota:zone[3],boss:null,clear:false,aim:0}
   for(let i=0;i<7;i++)this.spawn(i*TAU/7,86)
@@ -99,7 +102,7 @@ class Game{
   const id=boss||Math.random()<.56?z:Math.floor(Math.random()*(z+1))
   const hp=boss?zones[z][4]*1.52**Math.min(5,this.s.loop):types[id][3]*r.power*5
   const e={x:r.x,y:r.y,id,hp,max:hp,boss,size:boss?19:7,slow:0,flash:0,
-   phase:a,cd:1.6,speed:boss?15:types[id][4]*(.85+Math.random()*.35)}
+   height:0,anim:0,phase:a,cd:1.6,speed:boss?15:types[id][4]*(.85+Math.random()*.35)}
   move(e,a,d)
   e.x=clamp(e.x,11,469);e.y=clamp(e.y,42,239)
   if(distance(e,r)<64)e.x=r.x<240?420:60
@@ -122,7 +125,7 @@ class Game{
    this.fx('break',e)
   }
   e.hp-=n*(e.armor?.22:1);e.flash=.07
-  if(!e.boss)move(e,a,1.4)
+  physics.kick(e,a,e.hp<=0?215:special?161:88)
   // 防止高伤害跳过阶段。破甲时清掉旧弹幕，玩家有时间调整站位。
   if(e.boss&&!e.rage&&e.hp<=e.max*.5){
    e.hp=e.max*.5;e.rage=true;e.guard=1.15;e.cd=.55
@@ -134,6 +137,7 @@ class Game{
   r.peak=Math.max(r.peak,r.chain)
   this.fx('kill',e)
   if(e.boss){r.clear=true;return}
+  r.debris.push({...e,remaining:.36})
   const units=e.compressed?3:1
   if(r.route>0&&++r.routeKills%(r.route===2?6:9)===0){
    r.manifest[e.id]+=units;r.shipped++
@@ -179,7 +183,7 @@ class Game{
    for(let i=0;i<8;i++){
     const target=nearest(r.enemies.filter(t=>!b.hits.has(t)),from)
     if(!target||distance(target,from)>96)break
-    this.fx('arc',from,target);this.damage(target,b.n,b.a,true)
+    this.fx('arc',from,target);this.damage(target,b.n,angle(from,target),true)
     b.hits.add(target);from=target
    }
    return
@@ -188,8 +192,8 @@ class Game{
    const d=distance(t,b)
    if(d>(k===5?94:k===3?66:46))continue
    if(k===0)t.slow=3
-   if(k===5&&!t.boss)move(t,angle(t,b),d*.75)
-   if(t!==e||k===3)this.damage(t,b.n,b.a,true)
+   if(k===5&&!t.boss&&!t.dead)t.well={x:b.x,y:b.y,left:.34}
+   if(t!==e||k===3)this.damage(t,b.n,k===5?angle(t,b):angle(b,t),true)
   }
  }
  shoot(dt,input){
@@ -264,18 +268,18 @@ class Game{
   const r=this.r
   for(const e of r.enemies){
    if(e.dead)continue
-   e.slow-=dt;e.flash-=dt;e.cd-=dt
+   e.anim+=dt*(e.slow>0?4:12);e.slow-=dt;e.flash-=dt;e.cd-=dt
    const a=angle(e,r)
    if(e.guard>0)e.guard-=dt
    if(e.boss&&e.cd<=0)this.volley(e)
    const wiggle=e.id===1?.65*Math.sin(r.elapsed*6+e.phase):0
    move(e,a+wiggle,e.speed*dt*(e.slow>0?.3:1))
    if(distance(e,r)<e.size+6){
-    this.hurt();move(e,a,-18)
+    this.hurt()
+    if(!(e.repel>r.elapsed)){physics.kick(e,a+Math.PI,142);e.repel=r.elapsed+.32}
    }
-   e.x=clamp(e.x,e.size,480-e.size)
-   e.y=clamp(e.y,33+e.size,243-e.size)
   }
+  physics.step(r,dt,(x,y)=>this.fx('crash',{x,y}))
   for(const h of r.hazards){
    move(h,h.a,h.v*dt);h.life-=dt
    if(distance(h,r)<7){this.hurt();h.life=0}
@@ -290,7 +294,7 @@ class Game{
    const dist=distance(d,r)
    if(dist>this.stat(4)&&r.magnet<=0&&r.route!==0)continue
    if(dist<9){d.taken=true;r.cargo.push(d.id);r.packed.push(d.units||1);if(d.id===r.z)r.local+=d.units||1;this.fx('pick',d)}
-   else move(d,angle(d,r),dt*195)
+   else move(d,angle(d,r),dt*125)
   }
   r.drops=r.drops.filter(d=>!d.taken)
  }
@@ -300,7 +304,7 @@ class Game{
   r.elapsed+=dt
   r.walking=!!(input.x||input.y)
   if(r.walking){
-   r.stride=(r.stride||0)+dt*19
+   r.stride=(r.stride||0)+dt*12
    move(r,Math.atan2(input.y,input.x),dt*96)
   }
   r.x=clamp(r.x,10,470);r.y=clamp(r.y,43,238)

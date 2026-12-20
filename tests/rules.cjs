@@ -44,7 +44,13 @@ for(let i=0;i<6;i++)test('回收弹 '+i+' 命中、范围和特效',()=>{
  if(i===0)assert.equal(b.slow,3)
  if(i===2)assert(shot.life>0)
  if(i===4)assert.equal(b.hp,85)
- if(i===5)assert(b.x<110)
+ if(i===5){
+  // 两怪中心最小间距为 14，原先瞬移到相距 5 会导致重叠。
+  assert.equal(b.x,120);assert(b.vx<0)
+  a.speed=b.speed=0
+  for(let tick=0;tick<15;tick++)g.enemies(1/60)
+  assert(b.x<115&&b.x-a.x>=13.999)
+ }
 })
 test('满仓、死亡、倒计时、跨班解锁、首领转阶段',()=>{
  const g=new Game()

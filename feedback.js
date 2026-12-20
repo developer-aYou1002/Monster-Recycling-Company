@@ -111,7 +111,8 @@ function showImpacts(dt){
 function weaponBarrel(g,t){
  const r=g.r,hot=r.burst>0,energy=g.s.lv[0]>5
  const a=r.aim,flash=sceneFx.muzzle
- const x=r.x+(Math.cos(a)>=0?3:-3),y=r.y+4
+ const back=Math.sin(a)<-.62
+ const x=r.x+(Math.cos(a)>=0?1:-1)*(back?8:3),y=r.y+(back?-1:4)
  const len=15+Math.min(5,g.s.lv[0])-Math.round(flash*40)
  const color=hot?gold:energy?'#de96ff':aqua
  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.rotate(a)
@@ -174,7 +175,7 @@ function combatSound(type){
 let finale=null
 function finalBlow(result){
  const still=document.createElement('canvas')
- still.width=480;still.height=270
+ still.width=canvas.width;still.height=canvas.height
  still.getContext('2d').drawImage(canvas,0,0)
  finale={still,result,age:0,note:0}
  combatSound('tank')
@@ -185,7 +186,7 @@ function showFinale(dt){
  v.age+=dt
  const {x,y,id}=v.result.boss,c=pigment(id),u=v.age
  const drift=Math.max(0,1-u*3)
- ctx.drawImage(v.still,Math.round(3*drift*Math.sin(u*157)),Math.round(2*drift*Math.cos(u*165)))
+ ctx.drawImage(v.still,Math.round(3*drift*Math.sin(u*157)),Math.round(2*drift*Math.cos(u*165)),480,270)
  rect(0,0,480,270,'rgba(9,8,25,'+Math.min(.82,u*1.42)+')')
  if(u<.64)shock({x,y,tint:gold,type:'tank',seed:1},u/.64)
  for(let j=0;j<40;j++){

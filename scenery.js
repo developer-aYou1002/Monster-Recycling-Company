@@ -103,10 +103,10 @@ function backdrop(z,t){
  if(groundZone!==z){
   island(z)
   groundCache=document.createElement('canvas')
-  groundCache.width=480;groundCache.height=270
+  groundCache.width=canvas.width;groundCache.height=canvas.height
   groundCache.getContext('2d').drawImage(canvas,0,0);groundZone=z
  }
- ctx.drawImage(groundCache,0,0)
+ ctx.drawImage(groundCache,0,0,480,270)
  const shade=surfaces[z][4]
  for(let i=0;i<32;i++){
   const x=16+Math.round(rand(i+77)*442),y=232-(rand(i+18)*182+t*(3+i%7))%190
