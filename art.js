@@ -132,6 +132,20 @@ function field(g,t,dt){
   const p=g.drone(i);rect(p.x-4,p.y-3,9,6,steel);rect(p.x-3,p.y-1,7,2,aqua)
  }
  specialArt(r);showImpacts(dt)
+ if(r.echo&&!s.calm){
+  const u=(r.elapsed-r.echo.at)/.42
+  if(u<1){
+   const {x,y,radius}=r.echo,color=builds.specs[r.assist.id].color
+   const d=radius*(1-(1-u)**3)
+   ctx.globalAlpha=1-u
+   ring(x,y,d,color)
+   for(let j=0;j<8;j++){
+    const a=j*TAU/8+u*.6
+    gemMark(x+d*Math.cos(a),y+d*Math.sin(a),3,color)
+   }
+   ctx.globalAlpha=1
+  }
+ }
  if(r.hurt>0)ring(r.x,r.y,14,r.hitTime>0?'#ff7291':aqua)
  const back=Math.sin(r.aim)<-.62
  if(back)weaponBarrel(g,t)
@@ -144,8 +158,9 @@ function field(g,t,dt){
   if(p.life<=0){particles.splice(i,1);continue}
   if(g.s.calm)continue
   if(p.label){
-   p.y-=dt*23
-   ctx.font='bold 9px sans-serif';ctx.textAlign='center'
+   p.y-=dt*(p.life>.35?37:20)
+   p.x=clamp(p.x+(p.drift||0)*dt,16,464)
+   ctx.font='bold '+(p.heavy&&p.life>.33?13:p.heavy?10:9)+'px sans-serif';ctx.textAlign='center'
    const top=Math.max(41,Math.round(p.y))
    ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.strokeText(p.label,p.x,top)
    ctx.fillStyle=p.color;ctx.fillText(p.label,p.x,top)
@@ -250,6 +265,23 @@ function weaponArt(g,t){
  }
 }
 function combatText(type,e,n){
+ if((type==='kill'||type==='hit')&&e.impact){
+  const {a,heavy,damage}=e.impact
+  if(heavy||type==='kill'||!(e.floatUntil>clock)){
+   e.floatUntil=clock+.23
+   // Merge pellet damage on one target, preserving the actual HP loss.
+   const prior=e.damageLabel
+   if(prior&&prior.life>.24&&particles.includes(prior)){
+    prior.amount+=damage;prior.label=Math.max(1,Math.round(prior.amount))
+    prior.heavy||=heavy
+    if(heavy)prior.color=gold
+   }else if(!s.calm&&damage>0){
+    const p={amount:damage,label:Math.max(1,Math.round(damage)),x:e.x,y:e.y-e.size-4,drift:Math.cos(a)*16,heavy,life:heavy?.51:.4,color:heavy?gold:'#fff9dd'}
+    e.damageLabel=p;particles.push(p)
+   }
+  }
+  return
+ }
  if(type==='hit'&&e.floatUntil>clock)return
  if(type==='hit')e.floatUntil=clock+.32
  const label=type==='break'?'破甲 ×3':type==='tank'?'引爆':type==='burst'?'超载！':type==='hit'?Math.round(n*(e.armor?.22:1)):''

@@ -126,7 +126,7 @@ const vistas=(()=>{
   $('#base').hidden=true;modal.hidden=true;hud.hidden=true;noticeTime=0;$('#notice').hidden=true
   const menu=$('#title')
   menu.hidden=false
-  menu.innerHTML='<div class="brand"><small>MONSTER RECYCLING CO.</small><h1>怪物<span>回收</span>公司</h1><p>苔港工业区　/　外勤回收部</p></div><div class="mainActions">'+btn('enterGame',s.runs?'继续经营　▶':'开始经营　▶','primary')+btn('manualTitle','出勤手册')+(window.desktopGame?btn('fullscreen','切换全屏　F11')+btn('quit','退出游戏'):'')+'</div><div class="titleFoot">MRC　/　PC　2.0　　<span>'+(s.runs?'第 '+(s.loop+1)+' 周目　·　'+zones[s.stage][0]+'　·　出勤 '+s.runs+' 班':'新员工报到')+'</span></div>'
+  menu.innerHTML='<div class="brand"><small>MONSTER RECYCLING CO.</small><h1>怪物<span>回收</span>公司</h1><p>苔港工业区　/　外勤回收部</p></div><div class="mainActions">'+btn('enterGame',s.runs?'继续经营　▶':'开始经营　▶','primary')+btn('manualTitle','出勤手册')+(window.desktopGame?btn('fullscreen','切换全屏　F11')+btn('quit','退出游戏'):'')+'</div><div class="titleFoot">MRC　/　PC　2.1　　<span>'+(s.runs?'第 '+(s.loop+1)+' 周目　·　'+zones[s.stage][0]+'　·　出勤 '+s.runs+' 班':'新员工报到')+'</span></div>'
   intro(clock)
  }
  return {mapPanel,mapArt,preview,intro,title}

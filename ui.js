@@ -35,6 +35,7 @@ function eventFx(type,e,d){
   toast(type==='repair'?'修复胶囊生效 · 耐久恢复':'货箱已送达 '+g.r.beacons+'/3',1)
   tone(420,1400,.23);return
  }
+ if(type==='support'){combatSound('support');return}
  if(type==='deploy'){combatSound(['','','','rail','scatter','arc'][d]);return}
  if(type==='invest'){
   cards()
@@ -93,7 +94,8 @@ function cards(){
  $('.trees').innerHTML=btn('tree0',sprite(8)+'<div>强化树<small>升级设备　U</small></div>')+btn('tree1',sprite(20)+'<div>技能树<small>'+growth.free(s)+' SP 可用　K</small></div>')
  $('nav').innerHTML=growth.routes.map(([n],i)=>btn('tab'+i,n,i===tab?'active':'')).join('')
  $('#cards').innerHTML=diamond(tab,true)
- const label=s.branch?(s.mastery[s.branch-1]?'★ ':'')+branches[s.branch]+' '+g.evolution()+' 阶':'主炮进化'
+ const ally=growth.assist(s,s.supports[s.branch-1])
+ const label=s.branch?(s.mastery[s.branch-1]?'★ ':'')+branches[s.branch]+(ally?' + '+ally.name:' '+g.evolution()+' 阶'):'主炮进化'
  $('#detail').innerHTML='<div class="choices">'+btn('evolve',label,'evolve')+btn('plant','扩建 '+s.plant+'/3')+btn('mods',s.mod<0?'核心改装':mods[s.mod][0])+'</div>'
  economy()
 }
@@ -129,7 +131,12 @@ function show(title,content,actions){
  modal.hidden=false
 }
 function guide(start=false){
- show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，打爆黄箭头回收罐可破甲并获得三份材料。连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。按 Q 轮换材料，右键或空格发射选中材料，留到回厂则能卖钱。用回收弹打碎金色护甲，掉落三倍压缩材料。</p><p><strong>03　支援</strong>　首领出现前，第 7、24 秒可进绿圈卸货回血，或进金圈取弹超载。两次停靠组合强化，持续到本班结束。</p><p><strong>04　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀和本区材料双目标跨局累计，达标召唤首领。首领出现红色弹道时，用回收弹直接命中可截击，冷却 4 秒。</p><p><strong>05　扩建</strong>　货款用于升级，累计加工解锁自动副武器。击败六区首领，清除母巢。按 Esc 暂停。</p><p><strong>06　研发</strong>　U 打开强化树，脉冲枪升至 2 级后按 K 学习专精。方向键选择，回车确认学习或强化。可免费重置单列，出勤时按 E 释放技能。</p>',btn('book','材料图鉴')+btn(start?'launch':'back',start?'开始第一次出勤 ▶':'返回','primary'))
+ if(start){
+  const items=[[0,'移动与射击','WASD 走位，自动开火。<br>按住左键瞄准黄色回收罐。'],[4,'运回 20 份凝胶','靠近残骸收集。货舱只有 16 格，进绿圈卸货或分班运回。'],[12,'解锁主动技能','返厂后按 U，脉冲枪升到 2 级。按 K 学专精，出勤按 E 释放。']]
+  show('第一班　/　苔港堆场','<div class="induction">'+items.map(([i,title,tip],j)=>'<div>'+sprite(i)+'<b>0'+(j+1)+'　'+title+'</b><p>'+tip+'</p></div>').join('')+'</div><p>击倒 66 只并交齐材料，首领就会出现。进度跨班保留，空格发射会消耗货物。</p>',btn('back','返回')+btn('launch','开始第一次出勤 ▶','primary'))
+  return
+ }
+ show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，打爆黄箭头回收罐可破甲并获得三份材料。连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。按 Q 轮换材料，右键或空格发射选中材料，留到回厂则能卖钱。用回收弹打碎金色护甲，掉落三倍压缩材料。</p><p><strong>03　支援</strong>　首领出现前，第 7、24 秒可进绿圈卸货回血，或进金圈取弹超载。两次停靠组合强化，持续到本班结束。</p><p><strong>04　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀和本区材料双目标跨局累计，达标召唤首领。首领出现红色弹道时，用回收弹直接命中可截击，冷却 4 秒。</p><p><strong>05　扩建</strong>　货款用于升级，累计加工解锁自动副武器。击败六区首领，清除母巢。按 Esc 暂停。</p><p><strong>06　研发</strong>　U 打开强化树，脉冲枪升至 2 级后按 K 学习专精。方向键选择，回车确认学习或强化。可免费重置单列，出勤时按 E 释放技能。再学另一把主炮的专精，点列底「设为支援」联动。强化树底部可免费切换调校。</p>',btn('book','材料图鉴')+btn('back','返回','primary'))
 }
 function report(r){
  if(r.contract?.trek){
@@ -145,7 +152,7 @@ function report(r){
  const win=r.clear&&r.z===5
  const detail=r.counts.map((n,i)=>n?'<span style="white-space:nowrap">'+types[i][0]+' × '+n+'</span>':'').filter(Boolean).join('　')
  const reason=r.clear?'区域净化完成':r.hp<=0?'耐久耗尽 · 安全撤离':r.time<=0?'本班结束':'提前返厂'
- const msg=r.clear?(win?'母巢已关闭。你把最后一枚星核装上了回收车，整座城市的灯再次亮了起来。':'新区域已开放 · '+zones[r.z+1][0]):r.boss?'首领血量重置，材料达标可直接再战。':'还需击倒 '+(r.quota-s.progress[r.z])+' 只，回收 '+(orders[r.z]-s.delivered[r.z])+' 份'+types[r.z][0]+'。'
+ const msg=r.clear?(win?'母巢已关闭。你把最后一枚星核装上了回收车，整座城市的灯再次亮了起来。':'新区域已开放 · '+zones[r.z+1][0]):r.boss?'首领血量重置，材料达标可直接再战。':[s.progress[r.z]<r.quota?'再击倒 '+(r.quota-s.progress[r.z])+' 只':'',s.delivered[r.z]<orders[r.z]?'再带回 '+(orders[r.z]-s.delivered[r.z])+' 份'+types[r.z][0]:''].filter(Boolean).join('，')+' 即可挑战首领。'
  show(win?'★ 全区净化 · 第 '+(s.loop+1)+' 周目通关':reason,
  '<p>'+msg+(r.clear?'<br><strong>核心已解锁 · '+mods[r.z][0]+'</strong>　可在车间切换。':'')+'</p>'+breakdown(r)+'<small>'+detail+'　·　原料 ×'+r.yieldRate+'　'+(r.bonus?'含首领奖金 '+money(r.bonus):'按当前精炼售价估算')+'</small>',
  btn('map','区域地图')+btn('back','返回车间升级 ▶','primary'))
@@ -160,6 +167,7 @@ function start(deep=false){
  if(deep==='trek'&&!g.r.boss)toast(g.r.beacon?'护运 · 依次进入绿色货箱圈，停留 0.65 秒':'清场 · 限时击倒 '+g.r.contract.goal+' 只怪物',2)
  if(!deep)toast(districts[s.stage].join(' · ')+(s.stage?'　金甲怪用回收弹破甲 ×3':''),3.5)
  hud.innerHTML='<div class="bar"><div id="health"></div><div id="goal"></div><div id="heat"></div><div id="toolHUD"></div><em id="timer"></em>'+btn('pause','Ⅱ')+'</div><div id="boss"></div><div class="bar bottom"><div id="bag"></div><div id="ammo"></div><div id="stats"></div>'+btn('return','返厂')+'</div>'
+ hud.insertAdjacentHTML('beforeend','<div id="chain" hidden><b>0</b> 连击</div>')
  pad.render();updateHud()
 }
 function updateHud(){
@@ -187,12 +195,24 @@ function updateHud(){
   $('#toolHUD').textContent=r.evo?builds.specs[s.branch].skill:'轻触瞄准'
  }
  if(!pad.enabled&&r.evo){
-  const node=r.path?' · '+growth.paths[s.branch-1][r.path-1][0]:''
+  const node=(r.path?' · '+growth.paths[s.branch-1][r.path-1][0]:'')+(r.assist?' + '+r.assist.name:'')
   const label=$('#toolHUD').textContent.split('\n')
   $('#toolHUD').innerHTML=sprite(11+s.branch)+'<div>'+label[0]+'<br><small>'+(label[1]||branches[s.branch])+node+'</small></div>'
  }
  if(r.event===5)$('#ammo').textContent='电路过载 · 禁用回收弹'
  $('#stats').textContent=routeHint()
+ const chain=$('#chain')
+ chain.hidden=r.combo<=0||r.chain<3||pad.enabled
+ if(!chain.hidden){
+  chain.classList.toggle('large',r.chain>=10)
+  chain.classList.toggle('quiet',s.calm)
+  chain.style.setProperty('--remain',Math.min(100,r.combo*80)+'%')
+  const n=chain.querySelector('b')
+  if(+n.textContent!==r.chain){
+   n.textContent=r.chain
+   if(!s.calm&&r.chain%10===0)n.animate([{transform:'scale(1.36)'},{transform:'scale(1)'}],{duration:185})
+  }
+ }
  hud.classList.toggle('hot',r.burst>0)
  $('#goal').classList.toggle('elite',!!r.boss)
  $('#timer').classList.toggle('low',r.time<=8)
@@ -230,6 +250,17 @@ function act(a){
  if(!audio&&window.AudioContext){try{audio=new AudioContext()}catch{audio=null}}
  if(audio?.state==='suspended')audio.resume()
  tone(590,770)
+ if(!g.r&&a==='presets')return presetPanel()
+ if(!g.r&&/^(record|apply|overwrite)[012]$/.test(a)){
+  const id=+a.at(-1),write=!a.startsWith('apply')
+  if(a.startsWith('record')&&s['slot'+id][0])return show('覆盖方案 '+(id+1)+'？','<p>原方案会被当前配装替换，保留全部设备等级与资源。</p>',btn('presets','取消')+btn('overwrite'+id,'确认覆盖','primary'))
+  if(!growth.preset(g,id,write))return toast('空方案 · 按 L 保存当前配装')
+  save();cards()
+  if(write)presetPanel()
+  else base()
+  toast('方案 '+(id+1)+(write?' 已保存':' 已启用 · '+branches[s.branch]))
+  return
+ }
  if(treeAct(a))return
  if(a.startsWith('buy')){
   const i=+a.slice(3)
@@ -361,6 +392,10 @@ document.onkeydown=e=>{
   if(e.code==='Enter'&&modal.hidden&&!e.repeat&&!e.target.closest('button'))act('enterGame')
   return
  }
+ if(!g.r&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat){
+  if(e.code==='KeyL'&&(modal.hidden||$('#workbench')||$('#loadouts'))){act('presets');return}
+  if((modal.hidden||$('#presets'))&&/^Digit[123]$/.test(e.code)){act('apply'+(+e.code.at(-1)-1));return}
+ }
  if(!modal.hidden&&$('#workbench')&&e.code.startsWith('Arrow')){
   e.preventDefault();treeArrow(e.code);return
  }
@@ -476,6 +511,7 @@ requestAnimationFrame(loop)
 function advice(r){
  const stock=s.stock.reduce((a,b)=>a+b,0)
  const list=[
+  [!s.lv[0]&&s.runs===1,0,'脉冲枪升至 2 级，按 K 选择第一项专精'],
   [r.hp<=0,3,'耐久耗尽，提升防护后能多扛几次攻击'],
   [r.fullTime>=4,5,'满仓 '+Math.floor(r.fullTime)+' 秒，扩仓能减少漏捡'],
   [stock/(g.stat(9)+g.auxRate())>g.stat(6),9,'积压超过一班，提速可更快拿到货款'],
@@ -503,6 +539,8 @@ function breakdown(r){
 }
 function routeHint(){
  const r=g.r
+ if(!r.contract&&!r.boss&&r.cargo.length>=capacity(g)&&s.delivered[r.z]+r.local<orders[r.z])return r.pads.length?'满舱 · 进绿圈卸货':'满舱 · 可返厂交货'
+ if(r.echo&&r.elapsed-r.echo.at<1.2)return '◆ '+r.assist.name+' · '+r.assist.desc
  if(r.pointBlank>r.elapsed)return '爆破增伤 '+(r.pointBlank-r.elapsed).toFixed(1)+'s'
  if(r.beacon)return '护运 · 进入绿圈停留 '+Math.max(0,.65-r.hold).toFixed(1)+' 秒'
  if(r.item&&r.elapsed<2.2)return '已携带 '+(r.item===4?'联装箱':systems.supplies[r.item])
@@ -518,7 +556,7 @@ function routeHint(){
  if(r.route>=0)return routes[r.route][0]+' · 转运 '+r.shipped+' 箱'
  if(r.magnet>0)return '磁力全开 '+Math.ceil(r.magnet)+'s'
  if(r.shipped)return '已转运 '+r.shipped+' 箱'
- return r.combo>0?r.chain+' 连击':'击倒 '+r.kills
+ return '击倒 '+r.kills+(r.armored?'　破甲 '+r.armored:'')
 }
 
 function toolLabel(){
@@ -575,17 +613,31 @@ function canBuild(i){
  const w=builds.specs[i]
  return s.lv[0]>=w.level&&research(s,w.tool)>0&&(s.won||s.loop||s.open>w.mod)
 }
+function presetPanel(){
+ const describe=p=>{
+  const b=p.branch-1,skill=p.talents[b],ally=growth.assist(p,p.supports[b])
+  const tuning=p.tuning.map((k,t)=>k?growth.modes[t][k-1][0]:'').filter(Boolean)
+  return '<div class="specLine" style="--hue:'+(builds.specs[p.branch].color||gold)+'">'+sprite(b<0?0:12+b)+'<div><b>'+branches[p.branch]+(skill?' · '+growth.paths[b][skill-1][0]:'')+(ally?' ＋ '+ally.name:'')+'</b><small>'+blueprints[p.tool].name+(research(s,p.tool)?'':'（研发中）')+'　/　'+(mods[p.mod]?.[0]||'无核心')+'</small><small>调校　'+(tuning.join(' · ')||'无')+'　｜　已用 '+growth.spent(p)+' SP</small></div></div>'
+ }
+ const now=describe(s)
+ const slots=[0,1,2].map(i=>{
+  const slot=s['slot'+i],p=slot[0]?growth.unpack(slot):null
+  return '<div class="specSlot"><em>0'+(i+1)+'</em>'+(p?describe(p):'<div class="specLine">空方案</div>')+
+    btn('record'+i,p?'覆盖':'保存当前')+(p?btn('apply'+i,'启用　'+(i+1),'primary'):'')+'</div>'
+ }).join('')
+ show('配装方案　/　L','<div id="presets"><div class="specSlot current"><strong>当前</strong>'+now+btn('evolve','换武器')+btn('tree1','技能树')+btn('tree0','强化树')+'</div>'+slots+'</div><p>车间按 1 / 2 / 3 切换整套装备、专精、支援与调校。资金、设备等级和库存保持不变。</p>',btn('back','返回车间　Esc'))
+}
 function evolvePanel(){
  const rows=builds.specs.slice(1).map((w,j)=>{
   const i=j+1,unlocked=s.lv[0]>=w.level
   const link=s.tool===w.tool&&research(s,w.tool),core=s.mod===w.mod
   const pair=(on,name,desc)=>'<small class="'+(on?'linked':'')+'">'+(on?'◆ ':'◇ ')+name+' · '+desc+'</small>'
-  return '<div class="loadout" style="--c:'+w.color+'"><div><b>'+(s.mastery[i]?'★ ':'')+w.name+'</b>　'+w.passive+'　·　'+w.action+
+  return '<div class="loadout" style="--c:'+w.color+'">'+sprite(11+i)+'<div><b>'+(s.mastery[i]?'★ ':'')+w.name+'</b>　'+w.passive+'　·　'+w.action+
    pair(link,blueprints[w.tool].name,w.link)+pair(core,mods[w.mod][0],w.core)+'</div><div>'+
    btn('branch'+i,!unlocked?'Lv.'+w.level:s.branch===i?'已装备':'换主炮',s.branch===i?'active':'')+
    '<button data-do="bundle'+i+'" '+(canBuild(i)?'':'disabled')+'>整套装配</button></div></div>'
  }).join('')
- show('武器流派 · '+branches[s.branch],'<div id="loadouts">'+rows+'</div><small>◆ 已匹配装备。换主炮保留副武器和核心，整套装配同时切换三件。Lv.5 / 9 升阶。</small>',btn('mixes','混搭工坊','primary')+btn('branch0','脉冲枪')+btn('designs','副武器')+btn('mods','核心')+btn('back','返回','primary'))
+ show('武器流派 · '+branches[s.branch],'<div id="loadouts">'+rows+'</div><small>◆ 已匹配装备。换主炮保留副武器和核心，整套装配同时切换三件。Lv.5 / 9 升阶。</small>',btn('mixes','混搭工坊','primary')+btn('presets','配装　L')+btn('branch0','脉冲枪')+btn('designs','副武器')+btn('mods','核心')+btn('back','返回','primary'))
 }
 function assemblyPanel(){
  if(s.plant<2)return show('自动装配线','<p>建成双速机组后可将主线部分原料分给装配线。12 份原料加工为 3 个零件，再自动合成一件出勤补给。</p>',btn('plant','前往扩建','primary')+btn('back','返回'))

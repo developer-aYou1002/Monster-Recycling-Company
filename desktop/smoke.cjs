@@ -23,6 +23,13 @@ async function run(restart){
   await click('enterGame')
   assert(await p.evaluate(()=>!!window.desktopGame&&typeof require==='undefined'&&!failed))
   assert.equal(await p.evaluate(()=>s.runs),restart?1:0)
+  await p.keyboard.press('l')
+  if(!restart){
+   await click('record0')
+   await p.locator('[data-do=apply0]').waitFor()
+  }
+  await click('apply0')
+  await p.locator('#go').waitFor()
   if(!restart){
    await p.keyboard.press('u')
    assert.equal(await p.locator('#workbench .node').count(),12)

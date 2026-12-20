@@ -27,7 +27,7 @@ const systems=(()=>{
  const perks=['','全武器伤害 +30%','每段多 5 点耐久','每段开场超载 6 秒']
  const names=['','清场','护运','斩首']
  function defaults(){
-  return {talents:[0,0,0,0,0],bays:[0,0,0],relics:[0,0,0],offer:[0,0,0],events:[0,0,0],risk:false,packMode:0,keep:1,crates:0,batches:0,mastery:[0,0,0,0,0],recipe:0,ratio:1,feed:0,billet:0,parts:0,items:[0,0,0],supply:0,packedTotal:0,
+  return {slot0:Array(17).fill(0),slot1:Array(17).fill(0),slot2:Array(17).fill(0),tuning:[0,0,0],supports:[0,0,0,0,0],talents:[0,0,0,0,0],bays:[0,0,0],relics:[0,0,0],offer:[0,0,0],events:[0,0,0],risk:false,packMode:0,keep:1,crates:0,batches:0,mastery:[0,0,0,0,0],recipe:0,ratio:1,feed:0,billet:0,parts:0,items:[0,0,0],supply:0,packedTotal:0,
    trek:0,buffs:[0,0],clears:0,record:0}
  }
  function target(s){

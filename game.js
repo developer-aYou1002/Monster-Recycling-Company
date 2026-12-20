@@ -96,8 +96,9 @@ class Game{
  stat(i,level=this.s.lv[i]){
   const m=this.s.mod,n=upgrades[i][4](level)
   if(i===0)return +(n*(m===5?1.2:1)*1.095**this.s.patents[0]).toFixed(2)
+  if(i===1&&this.s.tuning[0]===1)return +(n*1.15).toFixed(2)
   if(i===8)return n+15*this.s.patents[1]
-  if(i===9)return Math.round(n*(1+this.s.patents[2]*.16))
+  if(i===9)return Math.round(n*(1+this.s.patents[2]*.16)*(this.s.tuning[2]===1?1.3:1))
   if(m===0&&i===3)return n+3
   if(m===2&&i===4)return n+18
   if(m===2&&i===5)return Math.round(n*1.6)
@@ -202,6 +203,10 @@ class Game{
   this.r.path=v
   this.r.kit=weapons.kit(s,this.r)
   ops.deploy(this)
+  const id=s.supports[s.branch-1]
+  this.r.assist=id?ops.tree.assist(s,id):null
+  this.r.picked=0
+  if(s.tuning[2]===2)this.r.free+=3
   for(let i=0;i<7;i++)this.spawn(i*TAU/7,86)
   if(contract&&(!contract.trek||contract.leg===3)){
    this.r.time=contract.time||35;this.spawn(Math.random()*TAU,128,true)
@@ -253,6 +258,7 @@ class Game{
   if(r.event===6)n*=1.25
   if(r.boosts.includes(1))n*=1.3
   n*=tactics.armor(this,e,a,special)
+  const before=e.hp
   e.hp-=n*(e.armor?.22:1);e.flash=.07
   physics.kick(e,a,e.hp<=0?215:special?161:88)
   // 防止高伤害跳过阶段。破甲时清掉旧弹幕，玩家有时间调整站位。
@@ -261,8 +267,10 @@ class Game{
    e.trick=null;e.trickCD=.04;r.hazards=[];r.warnCD=.35;e.lockAngle=null;e.recovery=0
    this.fx('rage',e)
   }
+  e.impact={a,damage:before-Math.max(0,e.hp),heavy:special||n>=this.stat(0)*3}
   if(e.hp>0){this.fx('hit',e,n);return}
   e.dead=true;r.kills++;r.chain=r.combo>0?r.chain+1:1;r.combo=1.25
+  if(this.s.tuning[1]===1&&r.kills%8===0)r.magnet=Math.max(r.magnet,1)
   r.peak=Math.max(r.peak,r.chain)
   this.fx('kill',e)
   if(r.charms.includes(7)&&r.kills%10===0)r.hp=Math.min(r.maxHP,r.hp+2)
@@ -349,11 +357,14 @@ class Game{
   if(this.s.branch>=3&&r.evo){
    r.skillCD=Math.max(0,r.skillCD-dt)
    if(input.skill&&!r.skillCD)weapons.cast(this,input)
-   weapons.step(this,dt)
   }else tactics.skill(this,input,dt)
+  // All five primaries can emit companion blades and arcs.
+  if(r.kit.nodes.length||r.kit.blades.length||r.kit.sparks.length)weapons.step(this,dt)
   if((r.item===2||r.item===4||r.event===5)&&r.skillCD>0)r.skillCD=Math.max(0,r.skillCD-dt*((r.item===2||r.item===4?1/3:0)+(r.event===5?.6:0)))
   if(r.charms.includes(5))r.skillCD=Math.max(0,r.skillCD-dt*.35)
   if(r.casts!==priorCasts){
+   if(this.s.tuning[0]===2)r.skillCD*=.85
+   if(r.assist)weapons.support(this,input)
    weapons.combo(this)
    if(r.charms.length)ops.charms.cast(this,weapons)
   }
@@ -458,7 +469,9 @@ class Game{
   physics.step(r,dt,(x,y)=>this.fx('crash',{x,y}))
   for(const h of r.hazards){
    move(h,h.a,h.v*dt);h.life-=dt
-   if(distance(h,r)<7){this.hurt();h.life=0}
+   if(r.guardBlade>r.elapsed&&distance(h,r)<39){
+    h.life=0;r.kit.blocked++;this.fx('crash',h)
+   }else if(distance(h,r)<7){this.hurt();h.life=0}
   }
   r.hazards=r.hazards.filter(h=>h.life>0)
   r.enemies=r.enemies.filter(e=>!e.dead)
@@ -469,7 +482,9 @@ class Game{
    if(r.cargo.length>=dispatch.capacity(this))break
    const dist=distance(d,r)
    if(dist>this.stat(4)&&r.magnet<=0&&r.route!==0)continue
-   if(dist<9){d.taken=true;r.cargo.push(d.id);r.packed.push(d.units||1);if(d.id===r.z)r.local+=d.units||1;this.fx('pick',d)}
+   if(dist<9){
+    if(++r.picked%16===0&&this.s.tuning[1]===2)r.hp=Math.min(r.maxHP,r.hp+1)
+    d.taken=true;r.cargo.push(d.id);r.packed.push(d.units||1);if(d.id===r.z)r.local+=d.units||1;this.fx('pick',d)}
    else move(d,angle(d,r),dt*125)
   }
   r.drops=r.drops.filter(d=>!d.taken)

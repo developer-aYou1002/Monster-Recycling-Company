@@ -1,10 +1,12 @@
 # Windows x64 桌面构建与 SteamPipe
 
-## 运行 2.0
+## 运行 2.1
 
-完整解压 `MRC-2.0-Win64.zip`，打开根目录的 `MonsterRecyclingCompany.exe`。保留旁边的 DLL、locales、resources 和许可文件。游戏自带 Electron 运行时，无需联网或安装浏览器。目标平台为 Windows 10/11 x64，当前构建未签名，尚未在 Windows 真机运行。
+完整解压 `MRC-2.1-Win64.zip`，打开根目录的 `MonsterRecyclingCompany.exe`。保留旁边的 DLL、locales、resources 和许可文件。游戏自带 Electron 运行时，无需联网或安装浏览器。目标平台为 Windows 10/11 x64，当前构建未签名，尚未在 Windows 真机运行。
 
-键鼠操作沿用 WASD、鼠标左键、E、空格和 Q。Esc 暂停，F11 或 Alt + Enter 切换全屏。设置页可切换全屏、导入导出或退出。玩家进度保存在 `%APPDATA%\MonsterRecyclingCompany\save.json`。文件先写入临时路径再替换，安装目录可以移动。1.8 使用浏览器存档，迁移时先在旧版设置里导出 JSON，再在 2.0 设置里导入。开局消耗的补给不会因强退而返还，已结算的远征路段和选择保留。
+U 打开强化树，K 打开技能树，L 保存配装，车间数字键 1 至 3 快速套用。旧档首次载入会自动补齐调校、支援和空方案。
+
+键鼠操作沿用 WASD、鼠标左键、E、空格和 Q。Esc 暂停，F11 或 Alt + Enter 切换全屏。设置页可切换全屏、导入导出或退出。玩家进度保存在 `%APPDATA%\MonsterRecyclingCompany\save.json`。文件先写入临时路径再替换，安装目录可以移动。1.8 使用浏览器存档，迁移时先在旧版设置里导出 JSON，再在 2.1 设置里导入。开局消耗的补给不会因强退而返还，已结算的远征路段和选择保留。
 
 ## 重新构建
 
@@ -15,7 +17,7 @@ npm ci --prefix desktop
 python3 desktop/build.py /path/to/electron-v45.8.2-win32-x64.zip
 ```
 
-脚本核对官方运行时 SHA-256，生成游戏图标、版本资源与离线包，输出 `PC/MRC-2.0-Win64.zip`，随后检查 ZIP 完整性、EXE 标头和内嵌游戏数据。遵循 [Electron 分发方式](https://www.electronjs.org/docs/latest/tutorial/application-distribution)。保留运行时许可和 Chromium 许可。仓库只跟踪源码、预览、构建脚本及旧版小型启动器，完整运行时 ZIP 单独交付。
+脚本核对官方运行时 SHA-256，生成游戏图标、版本资源与离线包，输出 `PC/MRC-2.1-Win64.zip`，随后检查 ZIP 完整性、EXE 标头和内嵌游戏数据。遵循 [Electron 分发方式](https://www.electronjs.org/docs/latest/tutorial/application-distribution)。保留运行时许可和 Chromium 许可。仓库只跟踪源码、预览、构建脚本及旧版小型启动器，完整运行时 ZIP 单独交付。
 
 ## Steam 后台接入
 

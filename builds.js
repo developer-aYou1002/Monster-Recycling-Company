@@ -117,6 +117,36 @@ const builds=(()=>{
   }
   k.nodes=k.nodes.filter(p=>p.left>0)
  }
+ // A support is a triggered effect, never a cast. It cannot recurse into relics.
+ function support(g,input){
+  const r=g.r,{id,rank,right}=r.assist,high=rank===2,dmg=g.stat(0)
+  const nearest=r.enemies.filter(e=>!e.dead).sort((a,b)=>dist(r,a)-dist(r,b))[0]
+  const p=id===3?(input.aim||nearest||r):r
+  let radius=20
+  if(id===1&&right){
+   if(r.casts%2)return
+   r.hp=Math.min(r.maxHP,r.hp+rank)
+  }else if(id===1||id===3&&right){
+   radius=id===1?(high?62:46):48
+   for(const e of r.enemies)if(!e.dead&&dist(p,e)<=radius+e.size)
+    g.damage(e,dmg*(id===1?3:high?5:3),aim(p,e),true)
+  }else if(id===2){
+   if(right){r.free+=rank;r.freeId=r.z}
+   else{
+    g.fire(r,r.aim,dmg*(high?5:3))
+    Object.assign(r.shots.at(-1),{evolved:2,pierce:6,manual:false})
+   }
+  }else if(id===3){
+   radius=high?58:42;frost(g,p,radius,dmg*2,false)
+  }else if(id===4){
+   if(right){
+    radius=39;r.guardBlade=r.elapsed+(high?1:.6)
+   }else for(let j=0;j<rank;j++)r.kit.blades.push({x:r.x,y:r.y,a:r.aim+(high?j*.18-.09:0),age:0,hits:new Set(),power:dmg*3})
+  }else if(right)r.rapid=Math.max(r.rapid||0,r.elapsed+(high?1.2:.8))
+  else arc(g,r,high?5:3,dmg*2,122)
+  r.echo={x:p.x,y:p.y,radius,at:r.elapsed}
+  g.fx('support',p,id)
+ }
  const mixes=[
   {tool:0,mod:3,name:'余烬',desc:'超载时施放技能续时 1 秒'},
   {tool:1,mod:1,name:'回声刃',desc:'施放技能令锯盘就绪并返还 20% 冷却'},
@@ -136,6 +166,6 @@ const builds=(()=>{
    case 5:arc(g,r,6,g.stat(0)*6,132,null,true);break
   }
  }
- return {mixes,combo,mastery,specs,kit,cast,passive,step,frost,arc}
+ return {support,mixes,combo,mastery,specs,kit,cast,passive,step,frost,arc}
 })()
 if(typeof module!=='undefined')module.exports=builds

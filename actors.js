@@ -25,7 +25,13 @@ function actor(e,r,t){
    ctx.translate(e.x,y);ctx.rotate(Math.sign(e.vx)*Math.sin(e.remaining*8)*.42);ctx.translate(-e.x,-y)
   }
  }
- if(e.flash>.02&&!g.s.calm)ctx.filter='brightness(175%)'
+ if(e.flash>.02&&!g.s.calm){
+  ctx.filter='brightness(175%)'
+  if(!e.dead&&e.impact){
+   const a=e.impact.a,k=(e.flash-.02)*(e.impact.heavy?6:3)
+   ctx.translate(e.x,y);ctx.rotate(a);ctx.scale(1-k,1+k*.65);ctx.rotate(-a);ctx.translate(-e.x,-y)
+  }
+ }
  const frame=e.dead?Math.min(7,(.36-e.remaining)*8/.36):e.anim+e.phase*4
  cel((e.dead?9:3)+e.id,frame,e.x,y-1,[28,27,26,28,26,26][e.id],e.x>r.x)
  ctx.restore()
@@ -147,6 +153,13 @@ function deviceArt(r,t){
   beam(x-10,y-10,20,20);tape(x-8,y+2,16)
   rect(x-5,y-6,10,5,aqua)
   line(r.x,r.y,x,y,'#76ffd655')
+ }
+ if(r.guardBlade>r.elapsed){
+  ring(r.x,r.y,39,'#ff93c5')
+  for(let i=0;i<4;i++){
+   const a=r.elapsed*5+i*TAU/4
+   rotor(r.x+39*Math.cos(a),r.y+39*Math.sin(a),a*2,5,'#ff93c5')
+  }
  }
  const k=r.kit
  for(const p of k.nodes){

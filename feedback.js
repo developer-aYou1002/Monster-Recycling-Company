@@ -16,6 +16,16 @@ function animateEvent(type,e){
  }
  if(type==='burst')f.burst=.48
  if(g.s.calm)return
+ const impact=(type==='kill'||type==='hit')&&e.impact
+ const heavy=impact&&impact.heavy
+ if(impact){
+  if(heavy&&clock>=f.next){
+   f.freeze=e.boss?.032:.018;f.next=clock+.28
+   f.kick=Math.max(f.kick,e.boss?2.1:1.2)
+   combatSound('thump')
+  }
+  if(type==='kill'&&r.chain%10===0)combatSound('chain')
+ }
  const large=type==='tank'||type==='rage',power=large?3:type==='break'||type==='hurt'?1.5:type==='boom'?.8:0
  if(power){
   f.kick=Math.max(f.kick,power)
@@ -30,7 +40,7 @@ function animateEvent(type,e){
  const tint=type==='tank'||type==='break'?gold:type==='boom'?pigment(e.kind):type==='hurt'?'#ff6183':pigment(e.id??0)
  const big=type==='tank'||type==='boom'||type==='rage'
  const life=big?.42:type==='kill'?.32:.19
- f.events.push({x:e.x,y:e.y,dir:angle(r,e),type,tint,big,life,left:life,seed:visualRand()*6})
+ f.events.push({x:e.x,y:e.y,dir:impact?impact.a:angle(r,e),heavy,type,tint,big,life,left:life,seed:visualRand()*6})
  if(f.events.length>64)f.events.shift()
 }
 function updateCamera(g,t,dt){
@@ -75,10 +85,22 @@ function shock(p,u){
  ctx.globalAlpha=1
 }
 function spark(p,u){
+ if(p.heavy||p.type==='kill'){
+  const len=(p.heavy?34:19)*(1-u),h=p.heavy?4:2
+  ctx.save()
+  ctx.translate(p.x,p.y);ctx.rotate(p.dir)
+  for(const k of [-1,1]){
+   ctx.rotate(k*.34)
+   line(-len*.35,0,len,0,p.tint+'aa',h+2)
+   line(-len*.24,0,len*.8,0,'#fffde3',h)
+   ctx.rotate(-k*.34)
+  }
+  ctx.restore()
+ }
  const n=p.big?14:p.type==='hit'?4:7
  const dist=p.big?54:p.type==='kill'?22:13
  for(let j=0;j<n;j++){
-  const a=p.type==='hit'?p.dir+(j-1.5)*.62:p.seed+TAU*j/n
+  const a=p.type==='hit'||p.heavy?p.dir+(j-(n-1)/2)*.52:p.seed+TAU*j/n
   const speed=dist*(.68+.18*(j%3)),r=3+speed*(1-(1-u)**2)
   const dx=Math.cos(a),dy=Math.sin(a)
   const x=p.x+dx*r,y=p.y+dy*r+u*u*8
@@ -176,6 +198,9 @@ function combatSound(type){
  if(soundUntil[type]>t)return
  soundUntil[type]=t+({fire:.053,hit:.058,kill:.065,break:.11,arc:.075,pick:.045}[type]||.08)
  switch(type){
+ case 'thump':tone(124,38,.2,.15,'sine');noiseHit(1900,.115,.13);break
+ case 'support':tone(455,1010,.13,.045,'triangle');tone(682,1515,.13,.024,'sine');break
+ case 'chain':tone(520+Math.min(10,g.r.chain/10)*48,1360,.18,.041,'triangle');break
  case 'scatter':noiseHit(2100,.22,.2);tone(120,32,.19,.14,'triangle');break
  case 'rail':tone(1640,160,.24,.08,'triangle');noiseHit(6500,.13,.1);break
  case 'volley':tone(225,56,.32,.1,'sawtooth');break

@@ -30,7 +30,7 @@ const original=path.join(work,'electron.exe')
 const exe=R.NtExecutable.from(fs.readFileSync(original),{ignoreCert:true}),res=R.NtExecutableResource.from(exe)
 R.Resource.IconGroupEntry.replaceIconsForResource(res.entries,1,1033,[16,32,48,64,128,256].map(n=>R.Data.RawIconItem.from(icon(n),n,n,32)))
 const [vi]=R.Resource.VersionInfo.fromEntries(res.entries)
-vi.setFileVersion(2,0,0,0,1033);vi.setProductVersion(2,0,0,0,1033)
+vi.setFileVersion(2,1,0,0,1033);vi.setProductVersion(2,1,0,0,1033)
 for(const lang of vi.getAllLanguagesForStringValues())vi.setStringValues(lang,{
  FileDescription:'怪物回收公司',ProductName:'Monster Recycling Company',
  CompanyName:'',InternalName:'MonsterRecyclingCompany',OriginalFilename:target})
