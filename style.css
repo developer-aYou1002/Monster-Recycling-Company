@@ -71,3 +71,13 @@ strong{color:#70fbdc}
 #modlist .active small{color:#48323c}
 #goal meter{--color:#ff6587;width:16cqw}
 #hud:not([hidden]) ~ #notice{bottom:auto;top:6.4cqw;font-size:1.12cqw;padding:.4cqw .8cqw;background:#15162bcc}
+.metrics{display:flex;padding:.9cqw;background:#111329;margin:.65cqw 0 1cqw;border-radius:.5cqw;text-align:center}
+.metrics div{flex:1;border-left:.1cqw solid #343956}
+.metrics div:first-child{border:0}
+.metrics b{font:800 1.94cqw monospace;color:#ffda74}
+.metrics small{font-size:1.1cqw;margin-bottom:.35cqw}
+.focus{width:100%;display:flex;justify-content:space-between;align-items:center;background:#254050;border-color:#406779;font-size:1.12cqw}
+.focus b{color:#7dfcda}
+.row.suggest{border-color:#7dfcda}
+#stats{color:#9ef7dc;max-width:23cqw;text-align:center;font-size:1.05cqw}
+#hud .bottom{gap:.45cqw;font-size:1.15cqw}

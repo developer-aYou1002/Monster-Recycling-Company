@@ -1,5 +1,6 @@
 'use strict'
 const rules=typeof module==='undefined'?{orders,demand,warningStep}:require('./contracts')
+const dispatch=typeof module==='undefined'?{dispatchState,stationStep,capacity,pulse}:require('./dispatch')
 const zones=[
  ['苔港堆场','胶王布丁',1,66,280,'#9dea69','#328b75'],
  ['紫晶矿井','回声翼兽',4,135,1380,'#da98ff','#9266be'],
@@ -86,9 +87,9 @@ class Game{
  }
  start(){
   const s=this.s,z=s.stage,zone=zones[z]
-  this.r={x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
+  this.r={...dispatch.dispatchState(),x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
    enemies:[],shots:[],drops:[],hazards:[],cargo:[],packed:[],kills:0,burst:0,heat:0,
-   spawn:0,gun:0,alt:0,hurt:0,drone:0,warnings:[],warnCD:4,local:0,salvos:0,spent:0,peak:0,chain:0,combo:0,
+   hitTime:0,spawn:0,gun:0,alt:0,hurt:0,drone:0,warnings:[],warnCD:4,local:0,salvos:0,spent:0,peak:0,chain:0,combo:0,
    power:zone[2]*1.52**Math.min(5,s.loop),quota:zone[3],boss:null,clear:false,aim:0}
   for(let i=0;i<7;i++)this.spawn(i*TAU/7,86)
  }
@@ -110,13 +111,13 @@ class Game{
  hurt(){
   const r=this.r
   if(r.clear||r.hurt>0)return
-  r.hp--;r.hurt=this.s.mod===0?1.8:1.1;this.fx('hurt',r)
+  r.hp--;r.hitTime=.12;r.hurt=this.s.mod===0?1.8:1.1;this.fx('hurt',r)
  }
  damage(e,n,a,special=false){
   if(e.dead||e.guard>0)return
   const r=this.r
   if(e.armor&&special){
-   e.armor=false;e.compressed=true
+   e.armor=false;e.compressed=true;r.armored++
    this.fx('break',e)
   }
   e.hp-=n*(e.armor?.22:1);e.flash=.07
@@ -132,7 +133,12 @@ class Game{
   r.peak=Math.max(r.peak,r.chain)
   this.fx('kill',e)
   if(e.boss){r.clear=true;return}
-  r.drops.push({x:e.x,y:e.y,id:e.id,units:e.compressed?3:1})
+  const units=e.compressed?3:1
+  if(r.route>0&&++r.routeKills%(r.route===2?6:9)===0){
+   r.manifest[e.id]+=units;r.shipped++
+   if(e.id===r.z)r.local+=units
+   this.fx('express',e)
+  }else r.drops.push({x:e.x,y:e.y,id:e.id,units})
   if(r.burst<=0){
    r.heat+=5+Math.min(5,r.chain)
    if(r.heat>=100){r.burst=this.s.mod===3?7:4;r.heat=0;this.fx('burst',r)}
@@ -144,13 +150,16 @@ class Game{
  }
  special(){
   const r=this.r
-  if(!r.cargo.length||r.alt>0)return
-  const id=r.cargo.at(-1),n=this.stat(0)*this.stat(7)*5
-  if(Math.random()*100>=this.stat(11)){
+  if((!r.cargo.length&&!r.free)||r.alt>0)return
+  const id=r.free?r.freeId:r.cargo.at(-1),n=this.stat(0)*this.stat(7)*5
+  if(r.free)r.free--
+  else if(Math.random()*100>=this.stat(11)){
    const units=r.packed.pop()||1
    if(r.cargo.pop()===r.z)r.local-=units
    r.spent++
   }
+  if(r.route===1)dispatch.pulse(this)
+  if(r.route===2)this.fire(r,r.aim+.12,n,id)
   r.alt=.32
   this.fx('alt',r)
   if(id===1)for(let i=-3;i<=3;i++)this.fire(r,r.aim+i*.14,n,id)
@@ -188,7 +197,7 @@ class Game{
   if(target)r.aim=angle(r,target)
   if(input.alt)this.special()
   if(enemy&&r.gun<=0){
-   const count=this.stat(2)+(r.burst>0?2:0)
+   const count=this.stat(2)+(r.route===2?2:0)+(r.burst>0?2:0)
    const dmg=this.stat(0)*(r.burst>0&&this.s.mod===3?2:1)
    for(let j=0;j<count;j++)this.fire(r,r.aim+(j-(count-1)/2)*.105,dmg)
    if(++r.salvos%3===0&&this.s.mod===1){
@@ -261,9 +270,9 @@ class Game{
  collect(dt){
   const r=this.r
   for(const d of r.drops){
-   if(r.cargo.length>=this.stat(5))break
+   if(r.cargo.length>=dispatch.capacity(this))break
    const dist=distance(d,r)
-   if(dist>this.stat(4))continue
+   if(dist>this.stat(4)&&r.magnet<=0&&r.route!==0)continue
    if(dist<9){d.taken=true;r.cargo.push(d.id);r.packed.push(d.units||1);if(d.id===r.z)r.local+=d.units||1;this.fx('pick',d)}
    else move(d,angle(d,r),dt*195)
   }
@@ -271,11 +280,12 @@ class Game{
  }
  tick(dt,input={}){
   const r=this.r
-  for(const k of ['time','gun','alt','hurt','burst','spawn','combo','drone'])r[k]-=dt
+  for(const k of ['time','gun','alt','hitTime','hurt','burst','spawn','combo','drone','magnet'])r[k]-=dt
   r.elapsed+=dt
   if(input.x||input.y)move(r,Math.atan2(input.y,input.x),dt*96)
   r.x=clamp(r.x,10,470);r.y=clamp(r.y,43,238)
   rules.warningStep(this,dt)
+  dispatch.stationStep(this,dt)
   if(!r.boss&&rules.demand(this)===0&&this.s.progress[r.z]+r.kills>=r.quota)this.spawn(Math.random()*TAU,130,true)
   if(r.spawn<=0&&r.enemies.length<88){
    this.spawn()
@@ -288,13 +298,15 @@ class Game{
   const r=this.r,s=this.s,z=r.z
   s.delivered[z]=Math.min(rules.orders[z],s.delivered[z]+r.local);s.runs++;s.kills+=r.kills;s.best=Math.max(s.best,r.peak)
   s.progress[z]=Math.min(r.quota,s.progress[z]+r.kills)
-  const counts=types.map(()=>0)
-  let units=0
+  const counts=r.manifest.slice()
   r.cargo.forEach((id,i)=>{
    const n=r.packed[i]||1
-   counts[id]+=n;units+=n;s.stock[id]+=n*(1+z+s.loop)
+   counts[id]+=n
   })
-  const pay=Math.round((r.kills*(1+z)+r.cargo.length*2)*(1+s.loop))
+  const units=counts.reduce((sum,n)=>sum+n,0)
+  const boxes=r.shipped+r.cargo.length
+  counts.forEach((n,id)=>{s.stock[id]+=n*(1+z+s.loop)})
+  const pay=Math.round((r.kills*(1+z)+boxes*2)*(1+s.loop))
   const bonus=r.clear?Math.round(100*zones[z][2]*(1+s.loop)):0
   s.cash+=pay+bonus
   if(r.clear){
@@ -304,7 +316,7 @@ class Game{
    else{s.open=Math.max(z+1,s.open);s.stage=z+1}
   }
   this.r=null
-  return {...r,units,counts,pay,bonus}
+  return {...r,boxes,units,counts,pay,bonus}
  }
 }
 if(typeof module!=='undefined')module.exports={Game,fresh,zones,types,upgrades}

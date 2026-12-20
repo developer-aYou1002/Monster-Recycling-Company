@@ -75,6 +75,16 @@ strong{color:#70fbdc}
 #modlist .active small{color:#48323c}
 #goal meter{--color:#ff6587;width:16cqw}
 #hud:not([hidden]) ~ #notice{bottom:auto;top:6.4cqw;font-size:1.12cqw;padding:.4cqw .8cqw;background:#15162bcc}
+.metrics{display:flex;padding:.9cqw;background:#111329;margin:.65cqw 0 1cqw;border-radius:.5cqw;text-align:center}
+.metrics div{flex:1;border-left:.1cqw solid #343956}
+.metrics div:first-child{border:0}
+.metrics b{font:800 1.94cqw monospace;color:#ffda74}
+.metrics small{font-size:1.1cqw;margin-bottom:.35cqw}
+.focus{width:100%;display:flex;justify-content:space-between;align-items:center;background:#254050;border-color:#406779;font-size:1.12cqw}
+.focus b{color:#7dfcda}
+.row.suggest{border-color:#7dfcda}
+#stats{color:#9ef7dc;max-width:23cqw;text-align:center;font-size:1.05cqw}
+#hud .bottom{gap:.45cqw;font-size:1.15cqw}
 </style>
 <main id="app">
 <canvas width="480" height="270" aria-label="游戏场景"></canvas>
@@ -145,8 +155,66 @@ function warningStep(g,dt){
 if(typeof module!=='undefined')module.exports={orders,districts,products,mods,demand,warningStep}
 
 </script><script>
+// 一班只有两次窗口。站点离开常规绕圈半径，靠近后短暂停留才确认选择。
+const routes=[
+ ['远程仓储','全场吸附 · 备用货舱扩容一倍'],
+ ['磁暴运输','回收弹触发近身破甲波，每九杀直送一箱'],
+ ['双联炮塔','主炮 +2，回收弹双发，每六杀直送一箱']
+]
+function dispatchState(){
+ return {route:-1,pads:[],stops:[],nextCall:7,magnet:0,free:0,freeId:0,
+  routeKills:0,shipped:0,manifest:[0,0,0,0,0,0],wave:0,fullTime:0,armored:0}
+}
+function capacity(g){return g.stat(5)*(g.r.route===0?2:1)}
+function stationStep(g,dt){
+ const r=g.r
+ if(r.cargo.length>=capacity(g))r.fullTime+=dt
+ r.wave=Math.max(0,r.wave-dt)
+ if(r.pads.length===0&&r.elapsed>=r.nextCall&&r.nextCall<=24&&!r.boss){
+  const swap=r.nextCall===24
+  r.pads=[{x:63,y:swap?186:87},{x:417,y:swap?87:186}]
+  r.until=r.elapsed+12
+  r.nextCall+=17
+  g.fx('call',r)
+ }
+ if(!r.pads.length)return
+ if(r.elapsed>=r.until){r.pads=[];return}
+ for(const [i,p] of r.pads.entries()){
+  const inside=Math.hypot(r.x-p.x,r.y-p.y)<=23
+  p.hold=inside?(p.hold||0)+dt:0
+  if(p.hold>=.38){dock(g,i);return}
+ }
+}
+function dock(g,kind){
+ const r=g.r
+ r.pads=[];r.stops.push(kind);r.hurt=Math.max(r.hurt,1.4)
+ if(kind===0){
+  // 保留材料归属到最终结算，避免提前销售、重复发薪或关闭页面刷库存。
+  r.shipped+=r.cargo.length
+  r.cargo.forEach((id,i)=>{r.manifest[id]+=r.packed[i]||1})
+  r.cargo.length=0;r.packed.length=0
+  r.hp=Math.min(g.stat(3),r.hp+2)
+  r.magnet=5
+ }else{
+  r.free+=8;r.freeId=r.z;r.burst=Math.max(r.burst,4)
+ }
+ if(r.stops.length===2)r.route=r.stops[0]+r.stops[1]
+ g.fx(kind===0?'ship':'supply',r)
+}
+function pulse(g){
+ const r=g.r
+ r.wave=.28
+ for(const e of r.enemies){
+  const dx=e.x-r.x,dy=e.y-r.y
+  if(Math.hypot(dx,dy)<=69)g.damage(e,g.stat(0)*3,Math.atan2(dy,dx),true)
+ }
+}
+if(typeof module!=='undefined')module.exports={routes,dispatchState,stationStep,capacity,pulse}
+
+</script><script>
 'use strict'
 const rules=typeof module==='undefined'?{orders,demand,warningStep}:require('./contracts')
+const dispatch=typeof module==='undefined'?{dispatchState,stationStep,capacity,pulse}:require('./dispatch')
 const zones=[
  ['苔港堆场','胶王布丁',1,66,280,'#9dea69','#328b75'],
  ['紫晶矿井','回声翼兽',4,135,1380,'#da98ff','#9266be'],
@@ -233,9 +301,9 @@ class Game{
  }
  start(){
   const s=this.s,z=s.stage,zone=zones[z]
-  this.r={x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
+  this.r={...dispatch.dispatchState(),x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
    enemies:[],shots:[],drops:[],hazards:[],cargo:[],packed:[],kills:0,burst:0,heat:0,
-   spawn:0,gun:0,alt:0,hurt:0,drone:0,warnings:[],warnCD:4,local:0,salvos:0,spent:0,peak:0,chain:0,combo:0,
+   hitTime:0,spawn:0,gun:0,alt:0,hurt:0,drone:0,warnings:[],warnCD:4,local:0,salvos:0,spent:0,peak:0,chain:0,combo:0,
    power:zone[2]*1.52**Math.min(5,s.loop),quota:zone[3],boss:null,clear:false,aim:0}
   for(let i=0;i<7;i++)this.spawn(i*TAU/7,86)
  }
@@ -257,13 +325,13 @@ class Game{
  hurt(){
   const r=this.r
   if(r.clear||r.hurt>0)return
-  r.hp--;r.hurt=this.s.mod===0?1.8:1.1;this.fx('hurt',r)
+  r.hp--;r.hitTime=.12;r.hurt=this.s.mod===0?1.8:1.1;this.fx('hurt',r)
  }
  damage(e,n,a,special=false){
   if(e.dead||e.guard>0)return
   const r=this.r
   if(e.armor&&special){
-   e.armor=false;e.compressed=true
+   e.armor=false;e.compressed=true;r.armored++
    this.fx('break',e)
   }
   e.hp-=n*(e.armor?.22:1);e.flash=.07
@@ -279,7 +347,12 @@ class Game{
   r.peak=Math.max(r.peak,r.chain)
   this.fx('kill',e)
   if(e.boss){r.clear=true;return}
-  r.drops.push({x:e.x,y:e.y,id:e.id,units:e.compressed?3:1})
+  const units=e.compressed?3:1
+  if(r.route>0&&++r.routeKills%(r.route===2?6:9)===0){
+   r.manifest[e.id]+=units;r.shipped++
+   if(e.id===r.z)r.local+=units
+   this.fx('express',e)
+  }else r.drops.push({x:e.x,y:e.y,id:e.id,units})
   if(r.burst<=0){
    r.heat+=5+Math.min(5,r.chain)
    if(r.heat>=100){r.burst=this.s.mod===3?7:4;r.heat=0;this.fx('burst',r)}
@@ -291,13 +364,16 @@ class Game{
  }
  special(){
   const r=this.r
-  if(!r.cargo.length||r.alt>0)return
-  const id=r.cargo.at(-1),n=this.stat(0)*this.stat(7)*5
-  if(Math.random()*100>=this.stat(11)){
+  if((!r.cargo.length&&!r.free)||r.alt>0)return
+  const id=r.free?r.freeId:r.cargo.at(-1),n=this.stat(0)*this.stat(7)*5
+  if(r.free)r.free--
+  else if(Math.random()*100>=this.stat(11)){
    const units=r.packed.pop()||1
    if(r.cargo.pop()===r.z)r.local-=units
    r.spent++
   }
+  if(r.route===1)dispatch.pulse(this)
+  if(r.route===2)this.fire(r,r.aim+.12,n,id)
   r.alt=.32
   this.fx('alt',r)
   if(id===1)for(let i=-3;i<=3;i++)this.fire(r,r.aim+i*.14,n,id)
@@ -335,7 +411,7 @@ class Game{
   if(target)r.aim=angle(r,target)
   if(input.alt)this.special()
   if(enemy&&r.gun<=0){
-   const count=this.stat(2)+(r.burst>0?2:0)
+   const count=this.stat(2)+(r.route===2?2:0)+(r.burst>0?2:0)
    const dmg=this.stat(0)*(r.burst>0&&this.s.mod===3?2:1)
    for(let j=0;j<count;j++)this.fire(r,r.aim+(j-(count-1)/2)*.105,dmg)
    if(++r.salvos%3===0&&this.s.mod===1){
@@ -408,9 +484,9 @@ class Game{
  collect(dt){
   const r=this.r
   for(const d of r.drops){
-   if(r.cargo.length>=this.stat(5))break
+   if(r.cargo.length>=dispatch.capacity(this))break
    const dist=distance(d,r)
-   if(dist>this.stat(4))continue
+   if(dist>this.stat(4)&&r.magnet<=0&&r.route!==0)continue
    if(dist<9){d.taken=true;r.cargo.push(d.id);r.packed.push(d.units||1);if(d.id===r.z)r.local+=d.units||1;this.fx('pick',d)}
    else move(d,angle(d,r),dt*195)
   }
@@ -418,11 +494,12 @@ class Game{
  }
  tick(dt,input={}){
   const r=this.r
-  for(const k of ['time','gun','alt','hurt','burst','spawn','combo','drone'])r[k]-=dt
+  for(const k of ['time','gun','alt','hitTime','hurt','burst','spawn','combo','drone','magnet'])r[k]-=dt
   r.elapsed+=dt
   if(input.x||input.y)move(r,Math.atan2(input.y,input.x),dt*96)
   r.x=clamp(r.x,10,470);r.y=clamp(r.y,43,238)
   rules.warningStep(this,dt)
+  dispatch.stationStep(this,dt)
   if(!r.boss&&rules.demand(this)===0&&this.s.progress[r.z]+r.kills>=r.quota)this.spawn(Math.random()*TAU,130,true)
   if(r.spawn<=0&&r.enemies.length<88){
    this.spawn()
@@ -435,13 +512,15 @@ class Game{
   const r=this.r,s=this.s,z=r.z
   s.delivered[z]=Math.min(rules.orders[z],s.delivered[z]+r.local);s.runs++;s.kills+=r.kills;s.best=Math.max(s.best,r.peak)
   s.progress[z]=Math.min(r.quota,s.progress[z]+r.kills)
-  const counts=types.map(()=>0)
-  let units=0
+  const counts=r.manifest.slice()
   r.cargo.forEach((id,i)=>{
    const n=r.packed[i]||1
-   counts[id]+=n;units+=n;s.stock[id]+=n*(1+z+s.loop)
+   counts[id]+=n
   })
-  const pay=Math.round((r.kills*(1+z)+r.cargo.length*2)*(1+s.loop))
+  const units=counts.reduce((sum,n)=>sum+n,0)
+  const boxes=r.shipped+r.cargo.length
+  counts.forEach((n,id)=>{s.stock[id]+=n*(1+z+s.loop)})
+  const pay=Math.round((r.kills*(1+z)+boxes*2)*(1+s.loop))
   const bonus=r.clear?Math.round(100*zones[z][2]*(1+s.loop)):0
   s.cash+=pay+bonus
   if(r.clear){
@@ -451,7 +530,7 @@ class Game{
    else{s.open=Math.max(z+1,s.open);s.stage=z+1}
   }
   this.r=null
-  return {...r,units,counts,pay,bonus}
+  return {...r,boxes,units,counts,pay,bonus}
  }
 }
 if(typeof module!=='undefined')module.exports={Game,fresh,zones,types,upgrades}
@@ -566,6 +645,7 @@ function machine(t,z,busy){
 const particles=[]
 function effect(type,e,d){
  const color=type==='hurt'?'#ff6177':type==='boom'?zones[e.kind][4]:type==='break'?gold:type==='kill'?zones[e.id][4]:aqua
+ if(type==='express')particles.push({x:e.x,y:e.y,a:-Math.PI/2,v:65,color:aqua,life:.33,express:true})
  if(type==='arc')particles.push({x:e.x,y:e.y,d:{x:d.x,y:d.y},color,life:.14})
  if(type==='boom')particles.push({x:e.x,y:e.y,wave:true,color,life:.26})
  const count=type==='break'?13:type==='kill'?7:type==='burst'?24:type==='hurt'?9:0
@@ -590,7 +670,7 @@ function floor(z,t){
 }
 function field(g,t,dt){
  const r=g.r
- floor(r.z,t);districtArt(r.z,t);warningArt(r)
+ floor(r.z,t);districtArt(r.z,t);stations(r,t);warningArt(r)
  ring(r.x,r.y,g.stat(4),r.cargo.length<g.stat(5)?'#60ffdc55':'#ffbf4255')
  for(const d of r.drops){
   if(d.units===3)ring(d.x,d.y,6,gold)
@@ -617,7 +697,8 @@ function field(g,t,dt){
  for(let i=0;i<g.stat(10);i++){
   const p=g.drone(i);rect(p.x-4,p.y-3,9,6,steel);rect(p.x-3,p.y-1,7,2,aqua)
  }
- if(r.hurt<=0||Math.sin(t*32)>0)sprite(0,r.x,r.y,1.25,Math.cos(r.aim)<0,Math.round(Math.sin(t*10)))
+ if(r.hurt>0)ring(r.x,r.y,14,r.hitTime>0?'#ff7291':aqua)
+ sprite(0,r.x,r.y,1.25,Math.cos(r.aim)<0,Math.round(Math.sin(t*10)))
  const p={x:r.x,y:r.y};move(p,r.aim,15)
  line(r.x,r.y+3,p.x,p.y,ink,6);line(r.x,r.y+2,p.x,p.y,aqua,2)
  for(const h of r.hazards){disk(h.x,h.y,4,'#f3416b');disk(h.x,h.y,2,'#ffefbf')}
@@ -625,11 +706,14 @@ function field(g,t,dt){
   const p=particles[i];p.life-=dt
   if(p.life<=0){particles.splice(i,1);continue}
   if(g.s.calm)continue
-  if(p.d)line(p.x,p.y,p.d.x,p.d.y,aqua,2)
+  if(p.express){
+   move(p,p.a,p.v*dt);rect(p.x-3,p.y,7,2,aqua);rect(p.x-1,p.y-3,3,7,aqua)
+  }
+  else if(p.d)line(p.x,p.y,p.d.x,p.d.y,aqua,2)
   else if(p.wave)ring(p.x,p.y,Math.round((.27-p.life)*176),p.color)
   else{move(p,p.a,p.v*dt);rect(p.x,p.y,2,2,p.color)}
  }
- if(r.hurt>1&&!g.s.calm)rect(0,0,480,270,'#f3485728')
+ if(r.hitTime>0&&!g.s.calm)rect(0,0,480,270,'#f3485728')
 }
 function warningArt(r){
  for(const w of r.warnings){
@@ -727,6 +811,32 @@ function bossArt(e,t){
  }
  if(e.rage)ring(x,y,26+Math.sin(t*6)*2,'#ff476d')
 }
+function stations(r,t){
+ for(const [i,p] of r.pads.entries()){
+  const {x,y}=p,c=i?'#ffbf4b':aqua
+  disk(x,y,23,i?'#70422288':'#0d836577')
+  ring(x,y,23,c)
+  for(let j=0;j<8;j++){
+   const a=j*TAU/8+t*.7
+   rect(x+25*Math.cos(a)-1,y+25*Math.sin(a)-1,3,3,c)
+  }
+  beam(x-11,y-10,23,20)
+  if(i){
+   for(let k=-1;k<=1;k++){
+    rect(x+k*6-2,y-4,4,9,c);rect(x+k*6-1,y-6,2,2,'#fff3a3')
+   }
+  }else{
+   rect(x-6,y+3,13,2,c);rect(x-1,y-7,3,8,c)
+   for(let j=0;j<5;j++)rect(x-4+j,y-3+j,9-j*2,1,c)
+  }
+  rect(x-27,y+19,54,13,ink)
+  ctx.textAlign='center';ctx.font='bold 9px sans-serif';ctx.fillStyle=c
+  ctx.fillText((i?'武装 ':'卸货 ')+Math.ceil(r.until-r.elapsed)+'s',x,y+29)
+  if(p.hold)rect(x-26,y+32,Math.ceil(p.hold/.38*52),2,c)
+ }
+ if(r.wave>0)ring(r.x,r.y,69*(1-r.wave/.28),aqua)
+ if(r.magnet>0||r.route===0)ring(r.x,r.y,13+Math.sin(t*5)*2,aqua)
+}
 
 </script><script>
 // 仅接收当前版本的数值和布尔字段，避免把外部文本带入界面。
@@ -805,6 +915,12 @@ function tone(freq,end,dur=.08,vol=.035,wave='square'){
 }
 function eventFx(type,e,d){
  effect(type,e,d)
+ if(type==='call')toast('进入光圈停留片刻 · 绿站卸货修复，金站弹药超载',2.6)
+ if(type==='ship'||type==='supply'){
+  const r=g.r
+  tone(400,1400,.43)
+  toast(r.route<0?(type==='ship'?'转运完成 · 修复耐久，磁吸 5 秒':'超载启动 · 赠送 8 发本区弹药'):routes[r.route].join(' · '),2.6)
+ }
  if(type==='fire'&&clock-lastTone>.1){tone(360,80,.055,.018);lastTone=clock}
  if(type==='pick'&&e.id===g.r.z&&g.r.local+s.delivered[e.id]>=orders[e.id]&&g.r.local+s.delivered[e.id]-(e.units||1)<orders[e.id])toast('本区材料已够，留在货舱可完成订单',1.25)
  if(type==='pick')tone(680,1180,.08,.018,'sine')
@@ -844,7 +960,8 @@ function cards(){
 function economy(){
  $('#wallet').textContent=money(s.cash)
  const stock=s.stock.reduce((a,b)=>a+b,0)
- $('#factory').innerHTML='<div class="line"><span><strong>●</strong>　回收车间</span><span>待加工　'+num(stock)+' 件</span><span class="gold">'+g.stat(9)+' 件 / 秒</span>'+btn('line','生产明细')+'</div><small>累计销售 '+money(s.sales)+'　·　精炼售价 '+g.stat(8)+'%　·　出勤 '+s.runs+' 次</small>'
+ const eta=stock?'清空约 '+Math.ceil(stock/g.stat(9))+' 秒':'精炼售价 '+g.stat(8)+'%'
+ $('#factory').innerHTML='<div class="line"><span><strong>●</strong>　回收车间</span><span>待加工　'+num(stock)+' 件</span><span class="gold">'+g.stat(9)+' 件 / 秒</span>'+btn('line','生产明细')+'</div><small>累计销售 '+money(s.sales)+'　·　'+eta+'　·　出勤 '+s.runs+' 次</small>'
  for(let i=tab*4;i<tab*4+4;i++){
   const p=$('#price'+i),cost=g.cost(i)
   p.textContent=cost===Infinity?'MAX':money(cost)
@@ -862,7 +979,7 @@ function show(title,content,actions){
  modal.hidden=false
 }
 function guide(start=false){
- show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。按 Q 轮换材料，右键或空格发射选中材料，留到回厂则能卖钱。用回收弹打碎金色护甲，掉落三倍压缩材料。</p><p><strong>03　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀和本区材料双目标跨局累计，达标召唤首领。首领血量每局重置。</p><p><strong>04　扩建</strong>　赚到的货款可升级武器、装备和工厂。击败六区首领，清除母巢。按 Esc 暂停。</p>',btn('book','材料图鉴')+btn(start?'launch':'back',start?'开始第一次出勤 ▶':'返回','primary'))
+ show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。按 Q 轮换材料，右键或空格发射选中材料，留到回厂则能卖钱。用回收弹打碎金色护甲，掉落三倍压缩材料。</p><p><strong>03　支援</strong>　首领出现前，第 7、24 秒可进绿圈卸货回血，或进金圈取弹超载。两次停靠组合强化，持续到本班结束。</p><p><strong>04　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀和本区材料双目标跨局累计，达标召唤首领。首领血量每局重置。</p><p><strong>05　扩建</strong>　赚到的货款可升级武器、装备和工厂。击败六区首领，清除母巢。按 Esc 暂停。</p>',btn('book','材料图鉴')+btn(start?'launch':'back',start?'开始第一次出勤 ▶':'返回','primary'))
 }
 function report(r){
  const win=r.clear&&r.z===5
@@ -870,7 +987,7 @@ function report(r){
  const reason=r.clear?'区域净化完成':r.hp<=0?'耐久耗尽 · 安全撤离':r.time<=0?'本班结束':'提前返厂'
  const msg=r.clear?(win?'母巢已关闭。你把最后一枚星核装上了回收车，整座城市的灯再次亮了起来。':'新区域已开放 · '+zones[r.z+1][0]):r.boss?'首领血量重置，材料达标可直接再战。':'还需击倒 '+(r.quota-s.progress[r.z])+' 只，回收 '+(orders[r.z]-s.delivered[r.z])+' 份'+types[r.z][0]+'。'
  show(win?'★ 全区净化 · 第 '+(s.loop+1)+' 周目通关':reason,
- '<p>'+msg+(r.clear?'<br><strong>核心已解锁 · '+mods[r.z][0]+'</strong>　可在车间切换。':'')+'</p><div class="report">击倒 '+r.kills+'　·　最高连击 '+r.peak+'　·　消耗弹药 '+r.spent+'<br>带回 '+r.cargo.length+' 箱 / '+r.units+' 份　'+(detail||'靠近残骸即可回收')+'<br>入库加工 '+r.units*(r.z+1+s.loop)+' 件原料（区域倍率 ×'+(r.z+1+s.loop)+'）</div><div class="line">出勤报酬 <em>'+money(r.pay)+'</em>首领奖金 <em>'+money(r.bonus)+'</em></div><p>工厂将持续加工库存，销售收入另计。</p>',
+ '<p>'+msg+(r.clear?'<br><strong>核心已解锁 · '+mods[r.z][0]+'</strong>　可在车间切换。':'')+'</p>'+breakdown(r)+'<small>'+detail+'　·　原料 ×'+(r.z+1+s.loop)+'　'+(r.bonus?'含首领奖金 '+money(r.bonus):'按当前精炼售价估算')+'</small>',
  btn('map','区域地图')+btn('back','返回车间升级 ▶','primary'))
 }
 function map(){
@@ -889,23 +1006,23 @@ function start(){
  updateHud()
 }
 function updateHud(){
- const r=g.r,q=zones[r.z],id=r.cargo.at(-1)
+ const r=g.r,q=zones[r.z],id=r.free?r.freeId:r.cargo.at(-1)
  const meter=(a,b)=>'<meter min="0" max="'+b+'" value="'+a+'"></meter>'
  $('#health').innerHTML='耐久 '+r.hp+' / '+g.stat(3)+meter(r.hp,g.stat(3))
  $('#goal').innerHTML=r.boss?(r.boss.guard>0?'护盾中 · ':r.boss.rage?'暴走 · ':'')+q[1]+meter(r.boss.hp,r.boss.max):'击倒 '+Math.min(r.quota,s.progress[r.z]+r.kills)+' / '+r.quota+'<br>'+types[r.z][0]+' '+Math.min(orders[r.z],s.delivered[r.z]+r.local)+' / '+orders[r.z]
  $('#heat').innerHTML=(r.burst>0?'超载 '+r.burst.toFixed(1)+'s':'超载充能')+meter(r.burst>0?r.burst*25:r.heat,100)
  $('#timer').textContent=Math.ceil(r.time)+' 秒'
- $('#bag').style.color=r.cargo.length===g.stat(5)?gold:''
- $('#bag').innerHTML='货舱 '+r.cargo.length+' / '+g.stat(5)+(r.cargo.length===g.stat(5)?' · 满':'')+meter(r.cargo.length,g.stat(5))
- $('#ammo').innerHTML=id==null?'靠近残骸吸取':'<em>'+types[id][0]+(r.packed.at(-1)===3?' ×3':'')+' · '+types[id][1]+'</em>　右键 / 空格　Q 切换'
- $('#stats').textContent='击倒 '+r.kills+'　'+(r.combo>0?r.chain+' 连击':'')
+ $('#bag').style.color=r.cargo.length===capacity(g)?gold:''
+ $('#bag').innerHTML='货舱 '+r.cargo.length+' / '+capacity(g)+(r.cargo.length===capacity(g)?' · 满':'')+meter(r.cargo.length,capacity(g))
+ $('#ammo').innerHTML=id==null?'靠近残骸吸取':'<em>'+types[id][0]+(r.free?' 免费×'+r.free:r.packed.at(-1)===3?' ×3':'')+' · '+types[id][1]+'</em>　右键 / 空格'+(r.free?'':'　Q 切换')
+ $('#stats').textContent=routeHint()
 }
 function pause(){
  release()
- show('暂停出勤','<p>移动 WASD　·　左键瞄准　·　空格发射回收弹</p>',btn('return','提前返厂')+btn('resume','继续出勤','primary'))
+ show('暂停出勤','<p>移动 WASD　·　左键瞄准　·　空格发射回收弹</p><p>首领出现前，第 7、24 秒开放支援站。每次开放 12 秒，站稳 0.38 秒停靠。绿站卸货、修复 2 点、全场吸附 5 秒。金站补给 8 发免费弹并超载 4 秒。</p>'+routes.map(([name,desc],i)=>'<p><strong>'+['绿＋绿','绿＋金','金＋金'][i]+'　'+name+'</strong>　'+desc+'</p>').join(''),btn('return','提前返厂')+btn('resume','继续出勤','primary'))
 }
 function finish(r){
- noticeTime=0;release();save();base();report(r);tone(370,740,.38)
+ noticeTime=0;$('#notice').hidden=true;release();save();base();report(r);tone(370,740,.38)
 }
 function linePanel(){
  show('生产明细 · 自动加工','<p>每秒处理 '+g.stat(9)+' 件原料，按表格顺序加工。出勤时继续运转。</p><div id="ledger"></div>',btn('back','返回'))
@@ -927,6 +1044,12 @@ function act(a){
   const i=+a.slice(3)
   if(!g.buy(i))return toast(g.cost(i)===Infinity?'已满级':'还差 '+money(g.cost(i)-s.cash))
   cards();save();tone(520,1200,.24);return
+ }
+ if(a.startsWith('focus')){
+  const i=+a.slice(5)
+  tab=Math.floor(i/4);base()
+  $('[data-do="buy'+i+'"]').classList.add('suggest')
+  return
  }
  if(a.startsWith('chip')){s.mod=+a.slice(4);base();return}
  if(a.startsWith('tab')){tab=+a.slice(3);cards();return}
@@ -963,7 +1086,7 @@ document.onkeydown=e=>{
   else if(!modal.hidden)base()
  }
  if(!g.r||!modal.hidden)return
- if(!e.repeat&&e.code==='KeyQ'){
+ if(!e.repeat&&e.code==='KeyQ'&&!g.r.free){
   const bag=g.r.cargo,id=bag.at(-1),idx=bag.findIndex(i=>i!==id)
   if(idx>=0){bag.push(...bag.splice(0,idx+1));g.r.packed.push(...g.r.packed.splice(0,idx+1))}
   updateHud()
@@ -1019,6 +1142,45 @@ function loop(now){
 }
 base();if(failed)toast('原存档无法读取，已暂停覆盖。可在设置中导出或导入进度。',7)
 requestAnimationFrame(loop)
+function advice(r){
+ const stock=s.stock.reduce((a,b)=>a+b,0)
+ const list=[
+  [r.hp<=0,3,'耐久耗尽，提升防护后能多扛几次攻击'],
+  [r.fullTime>=4,5,'满仓 '+Math.floor(r.fullTime)+' 秒，扩仓能减少漏捡'],
+  [stock/g.stat(9)>g.stat(6),9,'积压超过一班，提速可更快拿到货款'],
+  [r.boss&&!r.clear,0,'首领尚未击破，加强单发伤害'],
+  [r.kills>r.boxes*2,4,'回收箱数不到击倒数的一半，扩大吸附范围'],
+  [r.units>30,8,'本班原料充足，提高每件售价'],
+  [true,0,'提升火力，加快下一班清场'],
+  [true,1,'缩短开火间隔，更快触发超载']
+ ]
+ return list.find(([ok,i])=>ok&&Number.isFinite(g.cost(i)))
+}
+function breakdown(r){
+ const value=r.counts.reduce((sum,n,i)=>sum+n*Math.round(types[i][2]*6*g.stat(8)/100),0)*(1+r.z+s.loop)
+ const pick=advice(r)
+ const path=r.stops.map(i=>i?'武装':'卸货').join(' → ')
+ const label=r.route>=0?routes[r.route][0]:path||'未停靠'
+ const kpi=(name,n)=>'<div><small>'+name+'</small><b>'+n+'</b></div>'
+ const summary='<div class="metrics">'+kpi('本班击倒',r.kills)+kpi('破甲',r.armored)+kpi('峰值连击',r.peak)+kpi('发射耗材',r.spent)+'</div>'
+ const finance='<div class="line"><span>立即入账　<em>'+money(r.pay+r.bonus)+'</em></span><span>预计加工收入　<strong>'+money(value)+'</strong></span></div>'
+ const freight='<p>'+label+'　·　已转运 '+r.shipped+' 箱　·　随身 '+r.cargo.length+' 箱　·　合计 '+r.units+' 份</p>'
+ if(!pick)return summary+finance+freight
+ const [,i,reason]=pick
+ return summary+finance+freight+btn('focus'+i,'<span>'+reason+'</span><b>'+upgrades[i][0]+'　'+money(g.cost(i))+' ▸</b>','focus')
+}
+function routeHint(){
+ const r=g.r
+ if(r.pads.length){
+  const left=r.stops.length?routes[r.stops[0]][0]:'卸货回血＋吸附'
+  const right=r.stops.length?routes[1+r.stops[0]][0]:'武装＋8 发'
+  return '◀ '+left+'　｜　'+right+' ▶'
+ }
+ if(r.route>=0)return routes[r.route][0]+' · 转运 '+r.shipped+' 箱'
+ if(r.magnet>0)return '磁力全开 '+Math.ceil(r.magnet)+'s'
+ if(r.shipped)return '已转运 '+r.shipped+' 箱'
+ return r.combo>0?r.chain+' 连击':'击倒 '+r.kills
+}
 
 </script>
 </html>

@@ -107,6 +107,7 @@ function machine(t,z,busy){
 const particles=[]
 function effect(type,e,d){
  const color=type==='hurt'?'#ff6177':type==='boom'?zones[e.kind][4]:type==='break'?gold:type==='kill'?zones[e.id][4]:aqua
+ if(type==='express')particles.push({x:e.x,y:e.y,a:-Math.PI/2,v:65,color:aqua,life:.33,express:true})
  if(type==='arc')particles.push({x:e.x,y:e.y,d:{x:d.x,y:d.y},color,life:.14})
  if(type==='boom')particles.push({x:e.x,y:e.y,wave:true,color,life:.26})
  const count=type==='break'?13:type==='kill'?7:type==='burst'?24:type==='hurt'?9:0
@@ -131,7 +132,7 @@ function floor(z,t){
 }
 function field(g,t,dt){
  const r=g.r
- floor(r.z,t);districtArt(r.z,t);warningArt(r)
+ floor(r.z,t);districtArt(r.z,t);stations(r,t);warningArt(r)
  ring(r.x,r.y,g.stat(4),r.cargo.length<g.stat(5)?'#60ffdc55':'#ffbf4255')
  for(const d of r.drops){
   if(d.units===3)ring(d.x,d.y,6,gold)
@@ -158,7 +159,8 @@ function field(g,t,dt){
  for(let i=0;i<g.stat(10);i++){
   const p=g.drone(i);rect(p.x-4,p.y-3,9,6,steel);rect(p.x-3,p.y-1,7,2,aqua)
  }
- if(r.hurt<=0||Math.sin(t*32)>0)sprite(0,r.x,r.y,1.25,Math.cos(r.aim)<0,Math.round(Math.sin(t*10)))
+ if(r.hurt>0)ring(r.x,r.y,14,r.hitTime>0?'#ff7291':aqua)
+ sprite(0,r.x,r.y,1.25,Math.cos(r.aim)<0,Math.round(Math.sin(t*10)))
  const p={x:r.x,y:r.y};move(p,r.aim,15)
  line(r.x,r.y+3,p.x,p.y,ink,6);line(r.x,r.y+2,p.x,p.y,aqua,2)
  for(const h of r.hazards){disk(h.x,h.y,4,'#f3416b');disk(h.x,h.y,2,'#ffefbf')}
@@ -166,11 +168,14 @@ function field(g,t,dt){
   const p=particles[i];p.life-=dt
   if(p.life<=0){particles.splice(i,1);continue}
   if(g.s.calm)continue
-  if(p.d)line(p.x,p.y,p.d.x,p.d.y,aqua,2)
+  if(p.express){
+   move(p,p.a,p.v*dt);rect(p.x-3,p.y,7,2,aqua);rect(p.x-1,p.y-3,3,7,aqua)
+  }
+  else if(p.d)line(p.x,p.y,p.d.x,p.d.y,aqua,2)
   else if(p.wave)ring(p.x,p.y,Math.round((.27-p.life)*176),p.color)
   else{move(p,p.a,p.v*dt);rect(p.x,p.y,2,2,p.color)}
  }
- if(r.hurt>1&&!g.s.calm)rect(0,0,480,270,'#f3485728')
+ if(r.hitTime>0&&!g.s.calm)rect(0,0,480,270,'#f3485728')
 }
 function warningArt(r){
  for(const w of r.warnings){
@@ -267,4 +272,30 @@ function bossArt(e,t){
   }
  }
  if(e.rage)ring(x,y,26+Math.sin(t*6)*2,'#ff476d')
+}
+function stations(r,t){
+ for(const [i,p] of r.pads.entries()){
+  const {x,y}=p,c=i?'#ffbf4b':aqua
+  disk(x,y,23,i?'#70422288':'#0d836577')
+  ring(x,y,23,c)
+  for(let j=0;j<8;j++){
+   const a=j*TAU/8+t*.7
+   rect(x+25*Math.cos(a)-1,y+25*Math.sin(a)-1,3,3,c)
+  }
+  beam(x-11,y-10,23,20)
+  if(i){
+   for(let k=-1;k<=1;k++){
+    rect(x+k*6-2,y-4,4,9,c);rect(x+k*6-1,y-6,2,2,'#fff3a3')
+   }
+  }else{
+   rect(x-6,y+3,13,2,c);rect(x-1,y-7,3,8,c)
+   for(let j=0;j<5;j++)rect(x-4+j,y-3+j,9-j*2,1,c)
+  }
+  rect(x-27,y+19,54,13,ink)
+  ctx.textAlign='center';ctx.font='bold 9px sans-serif';ctx.fillStyle=c
+  ctx.fillText((i?'武装 ':'卸货 ')+Math.ceil(r.until-r.elapsed)+'s',x,y+29)
+  if(p.hold)rect(x-26,y+32,Math.ceil(p.hold/.38*52),2,c)
+ }
+ if(r.wave>0)ring(r.x,r.y,69*(1-r.wave/.28),aqua)
+ if(r.magnet>0||r.route===0)ring(r.x,r.y,13+Math.sin(t*5)*2,aqua)
 }

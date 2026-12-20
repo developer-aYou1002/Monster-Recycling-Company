@@ -27,6 +27,12 @@ function tone(freq,end,dur=.08,vol=.035,wave='square'){
 }
 function eventFx(type,e,d){
  effect(type,e,d)
+ if(type==='call')toast('进入光圈停留片刻 · 绿站卸货修复，金站弹药超载',2.6)
+ if(type==='ship'||type==='supply'){
+  const r=g.r
+  tone(400,1400,.43)
+  toast(r.route<0?(type==='ship'?'转运完成 · 修复耐久，磁吸 5 秒':'超载启动 · 赠送 8 发本区弹药'):routes[r.route].join(' · '),2.6)
+ }
  if(type==='fire'&&clock-lastTone>.1){tone(360,80,.055,.018);lastTone=clock}
  if(type==='pick'&&e.id===g.r.z&&g.r.local+s.delivered[e.id]>=orders[e.id]&&g.r.local+s.delivered[e.id]-(e.units||1)<orders[e.id])toast('本区材料已够，留在货舱可完成订单',1.25)
  if(type==='pick')tone(680,1180,.08,.018,'sine')
@@ -66,7 +72,8 @@ function cards(){
 function economy(){
  $('#wallet').textContent=money(s.cash)
  const stock=s.stock.reduce((a,b)=>a+b,0)
- $('#factory').innerHTML='<div class="line"><span><strong>●</strong>　回收车间</span><span>待加工　'+num(stock)+' 件</span><span class="gold">'+g.stat(9)+' 件 / 秒</span>'+btn('line','生产明细')+'</div><small>累计销售 '+money(s.sales)+'　·　精炼售价 '+g.stat(8)+'%　·　出勤 '+s.runs+' 次</small>'
+ const eta=stock?'清空约 '+Math.ceil(stock/g.stat(9))+' 秒':'精炼售价 '+g.stat(8)+'%'
+ $('#factory').innerHTML='<div class="line"><span><strong>●</strong>　回收车间</span><span>待加工　'+num(stock)+' 件</span><span class="gold">'+g.stat(9)+' 件 / 秒</span>'+btn('line','生产明细')+'</div><small>累计销售 '+money(s.sales)+'　·　'+eta+'　·　出勤 '+s.runs+' 次</small>'
  for(let i=tab*4;i<tab*4+4;i++){
   const p=$('#price'+i),cost=g.cost(i)
   p.textContent=cost===Infinity?'MAX':money(cost)
@@ -84,7 +91,7 @@ function show(title,content,actions){
  modal.hidden=false
 }
 function guide(start=false){
- show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。按 Q 轮换材料，右键或空格发射选中材料，留到回厂则能卖钱。用回收弹打碎金色护甲，掉落三倍压缩材料。</p><p><strong>03　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀和本区材料双目标跨局累计，达标召唤首领。首领血量每局重置。</p><p><strong>04　扩建</strong>　赚到的货款可升级武器、装备和工厂。击败六区首领，清除母巢。按 Esc 暂停。</p>',btn('book','材料图鉴')+btn(start?'launch':'back',start?'开始第一次出勤 ▶':'返回','primary'))
+ show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。按 Q 轮换材料，右键或空格发射选中材料，留到回厂则能卖钱。用回收弹打碎金色护甲，掉落三倍压缩材料。</p><p><strong>03　支援</strong>　首领出现前，第 7、24 秒可进绿圈卸货回血，或进金圈取弹超载。两次停靠组合强化，持续到本班结束。</p><p><strong>04　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀和本区材料双目标跨局累计，达标召唤首领。首领血量每局重置。</p><p><strong>05　扩建</strong>　赚到的货款可升级武器、装备和工厂。击败六区首领，清除母巢。按 Esc 暂停。</p>',btn('book','材料图鉴')+btn(start?'launch':'back',start?'开始第一次出勤 ▶':'返回','primary'))
 }
 function report(r){
  const win=r.clear&&r.z===5
@@ -92,7 +99,7 @@ function report(r){
  const reason=r.clear?'区域净化完成':r.hp<=0?'耐久耗尽 · 安全撤离':r.time<=0?'本班结束':'提前返厂'
  const msg=r.clear?(win?'母巢已关闭。你把最后一枚星核装上了回收车，整座城市的灯再次亮了起来。':'新区域已开放 · '+zones[r.z+1][0]):r.boss?'首领血量重置，材料达标可直接再战。':'还需击倒 '+(r.quota-s.progress[r.z])+' 只，回收 '+(orders[r.z]-s.delivered[r.z])+' 份'+types[r.z][0]+'。'
  show(win?'★ 全区净化 · 第 '+(s.loop+1)+' 周目通关':reason,
- '<p>'+msg+(r.clear?'<br><strong>核心已解锁 · '+mods[r.z][0]+'</strong>　可在车间切换。':'')+'</p><div class="report">击倒 '+r.kills+'　·　最高连击 '+r.peak+'　·　消耗弹药 '+r.spent+'<br>带回 '+r.cargo.length+' 箱 / '+r.units+' 份　'+(detail||'靠近残骸即可回收')+'<br>入库加工 '+r.units*(r.z+1+s.loop)+' 件原料（区域倍率 ×'+(r.z+1+s.loop)+'）</div><div class="line">出勤报酬 <em>'+money(r.pay)+'</em>首领奖金 <em>'+money(r.bonus)+'</em></div><p>工厂将持续加工库存，销售收入另计。</p>',
+ '<p>'+msg+(r.clear?'<br><strong>核心已解锁 · '+mods[r.z][0]+'</strong>　可在车间切换。':'')+'</p>'+breakdown(r)+'<small>'+detail+'　·　原料 ×'+(r.z+1+s.loop)+'　'+(r.bonus?'含首领奖金 '+money(r.bonus):'按当前精炼售价估算')+'</small>',
  btn('map','区域地图')+btn('back','返回车间升级 ▶','primary'))
 }
 function map(){
@@ -111,23 +118,23 @@ function start(){
  updateHud()
 }
 function updateHud(){
- const r=g.r,q=zones[r.z],id=r.cargo.at(-1)
+ const r=g.r,q=zones[r.z],id=r.free?r.freeId:r.cargo.at(-1)
  const meter=(a,b)=>'<meter min="0" max="'+b+'" value="'+a+'"></meter>'
  $('#health').innerHTML='耐久 '+r.hp+' / '+g.stat(3)+meter(r.hp,g.stat(3))
  $('#goal').innerHTML=r.boss?(r.boss.guard>0?'护盾中 · ':r.boss.rage?'暴走 · ':'')+q[1]+meter(r.boss.hp,r.boss.max):'击倒 '+Math.min(r.quota,s.progress[r.z]+r.kills)+' / '+r.quota+'<br>'+types[r.z][0]+' '+Math.min(orders[r.z],s.delivered[r.z]+r.local)+' / '+orders[r.z]
  $('#heat').innerHTML=(r.burst>0?'超载 '+r.burst.toFixed(1)+'s':'超载充能')+meter(r.burst>0?r.burst*25:r.heat,100)
  $('#timer').textContent=Math.ceil(r.time)+' 秒'
- $('#bag').style.color=r.cargo.length===g.stat(5)?gold:''
- $('#bag').innerHTML='货舱 '+r.cargo.length+' / '+g.stat(5)+(r.cargo.length===g.stat(5)?' · 满':'')+meter(r.cargo.length,g.stat(5))
- $('#ammo').innerHTML=id==null?'靠近残骸吸取':'<em>'+types[id][0]+(r.packed.at(-1)===3?' ×3':'')+' · '+types[id][1]+'</em>　右键 / 空格　Q 切换'
- $('#stats').textContent='击倒 '+r.kills+'　'+(r.combo>0?r.chain+' 连击':'')
+ $('#bag').style.color=r.cargo.length===capacity(g)?gold:''
+ $('#bag').innerHTML='货舱 '+r.cargo.length+' / '+capacity(g)+(r.cargo.length===capacity(g)?' · 满':'')+meter(r.cargo.length,capacity(g))
+ $('#ammo').innerHTML=id==null?'靠近残骸吸取':'<em>'+types[id][0]+(r.free?' 免费×'+r.free:r.packed.at(-1)===3?' ×3':'')+' · '+types[id][1]+'</em>　右键 / 空格'+(r.free?'':'　Q 切换')
+ $('#stats').textContent=routeHint()
 }
 function pause(){
  release()
- show('暂停出勤','<p>移动 WASD　·　左键瞄准　·　空格发射回收弹</p>',btn('return','提前返厂')+btn('resume','继续出勤','primary'))
+ show('暂停出勤','<p>移动 WASD　·　左键瞄准　·　空格发射回收弹</p><p>首领出现前，第 7、24 秒开放支援站。每次开放 12 秒，站稳 0.38 秒停靠。绿站卸货、修复 2 点、全场吸附 5 秒。金站补给 8 发免费弹并超载 4 秒。</p>'+routes.map(([name,desc],i)=>'<p><strong>'+['绿＋绿','绿＋金','金＋金'][i]+'　'+name+'</strong>　'+desc+'</p>').join(''),btn('return','提前返厂')+btn('resume','继续出勤','primary'))
 }
 function finish(r){
- noticeTime=0;release();save();base();report(r);tone(370,740,.38)
+ noticeTime=0;$('#notice').hidden=true;release();save();base();report(r);tone(370,740,.38)
 }
 function linePanel(){
  show('生产明细 · 自动加工','<p>每秒处理 '+g.stat(9)+' 件原料，按表格顺序加工。出勤时继续运转。</p><div id="ledger"></div>',btn('back','返回'))
@@ -149,6 +156,12 @@ function act(a){
   const i=+a.slice(3)
   if(!g.buy(i))return toast(g.cost(i)===Infinity?'已满级':'还差 '+money(g.cost(i)-s.cash))
   cards();save();tone(520,1200,.24);return
+ }
+ if(a.startsWith('focus')){
+  const i=+a.slice(5)
+  tab=Math.floor(i/4);base()
+  $('[data-do="buy'+i+'"]').classList.add('suggest')
+  return
  }
  if(a.startsWith('chip')){s.mod=+a.slice(4);base();return}
  if(a.startsWith('tab')){tab=+a.slice(3);cards();return}
@@ -185,7 +198,7 @@ document.onkeydown=e=>{
   else if(!modal.hidden)base()
  }
  if(!g.r||!modal.hidden)return
- if(!e.repeat&&e.code==='KeyQ'){
+ if(!e.repeat&&e.code==='KeyQ'&&!g.r.free){
   const bag=g.r.cargo,id=bag.at(-1),idx=bag.findIndex(i=>i!==id)
   if(idx>=0){bag.push(...bag.splice(0,idx+1));g.r.packed.push(...g.r.packed.splice(0,idx+1))}
   updateHud()
@@ -241,3 +254,42 @@ function loop(now){
 }
 base();if(failed)toast('原存档无法读取，已暂停覆盖。可在设置中导出或导入进度。',7)
 requestAnimationFrame(loop)
+function advice(r){
+ const stock=s.stock.reduce((a,b)=>a+b,0)
+ const list=[
+  [r.hp<=0,3,'耐久耗尽，提升防护后能多扛几次攻击'],
+  [r.fullTime>=4,5,'满仓 '+Math.floor(r.fullTime)+' 秒，扩仓能减少漏捡'],
+  [stock/g.stat(9)>g.stat(6),9,'积压超过一班，提速可更快拿到货款'],
+  [r.boss&&!r.clear,0,'首领尚未击破，加强单发伤害'],
+  [r.kills>r.boxes*2,4,'回收箱数不到击倒数的一半，扩大吸附范围'],
+  [r.units>30,8,'本班原料充足，提高每件售价'],
+  [true,0,'提升火力，加快下一班清场'],
+  [true,1,'缩短开火间隔，更快触发超载']
+ ]
+ return list.find(([ok,i])=>ok&&Number.isFinite(g.cost(i)))
+}
+function breakdown(r){
+ const value=r.counts.reduce((sum,n,i)=>sum+n*Math.round(types[i][2]*6*g.stat(8)/100),0)*(1+r.z+s.loop)
+ const pick=advice(r)
+ const path=r.stops.map(i=>i?'武装':'卸货').join(' → ')
+ const label=r.route>=0?routes[r.route][0]:path||'未停靠'
+ const kpi=(name,n)=>'<div><small>'+name+'</small><b>'+n+'</b></div>'
+ const summary='<div class="metrics">'+kpi('本班击倒',r.kills)+kpi('破甲',r.armored)+kpi('峰值连击',r.peak)+kpi('发射耗材',r.spent)+'</div>'
+ const finance='<div class="line"><span>立即入账　<em>'+money(r.pay+r.bonus)+'</em></span><span>预计加工收入　<strong>'+money(value)+'</strong></span></div>'
+ const freight='<p>'+label+'　·　已转运 '+r.shipped+' 箱　·　随身 '+r.cargo.length+' 箱　·　合计 '+r.units+' 份</p>'
+ if(!pick)return summary+finance+freight
+ const [,i,reason]=pick
+ return summary+finance+freight+btn('focus'+i,'<span>'+reason+'</span><b>'+upgrades[i][0]+'　'+money(g.cost(i))+' ▸</b>','focus')
+}
+function routeHint(){
+ const r=g.r
+ if(r.pads.length){
+  const left=r.stops.length?routes[r.stops[0]][0]:'卸货回血＋吸附'
+  const right=r.stops.length?routes[1+r.stops[0]][0]:'武装＋8 发'
+  return '◀ '+left+'　｜　'+right+' ▶'
+ }
+ if(r.route>=0)return routes[r.route][0]+' · 转运 '+r.shipped+' 箱'
+ if(r.magnet>0)return '磁力全开 '+Math.ceil(r.magnet)+'s'
+ if(r.shipped)return '已转运 '+r.shipped+' 箱'
+ return r.combo>0?r.chain+' 连击':'击倒 '+r.kills
+}

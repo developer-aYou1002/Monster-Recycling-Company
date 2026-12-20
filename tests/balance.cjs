@@ -1,4 +1,5 @@
 const {Game}=require('../game')
+const {capacity}=require('../dispatch')
 let seed=Number(process.env.SEED||42)
 Math.random=()=>((seed=seed*16807%2147483647)/2147483647)
 const g=new Game(),s=g.s
@@ -9,7 +10,9 @@ for(let i=0;i<100&&!s.won;i++){
  while(!result){
   const r=g.r,a=r.elapsed*1.4
   const target=process.env.HUNT&&r.cargo.length>4&&r.packed.at(-1)===1&&r.alt<=0&&r.enemies.find(e=>e.armor&&Math.hypot(e.x-r.x,e.y-r.y)<100)
-  result=g.tick(1/60,{x:Math.cos(a)*86+240-r.x,y:Math.sin(a)*65+144-r.y,aim:target,alt:target||(!process.env.SAVE_ALL&&r.cargo.length>=g.stat(5)-1)})
+  const pad=process.env.ROUTE&&r.pads[Number(process.env.ROUTE[r.stops.length])]
+  const x=(pad?pad.x:Math.cos(a)*86+240)-r.x,y=(pad?pad.y:Math.sin(a)*65+144)-r.y
+  result=g.tick(1/60,{x,y,aim:target,alt:r.free||target||(!process.env.SAVE_ALL&&r.cargo.length>=capacity(g)-1)})
   g.process(1/60);seconds+=1/60
  }
  g.process(6)
