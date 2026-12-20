@@ -6,7 +6,7 @@ test('1.4 旧档保留进度，拒绝非法分流和弹仓',()=>{
  for(const field of ['branch','plant','reserve','policy','relay'])delete old[field]
  const s=validated(JSON.stringify(old))
  assert.equal(s.cash,213);assert.equal(s.lv[0],9);assert.equal(s.reserve,0)
- for(const patch of [{plant:4},{branch:3},{plant:1,reserve:9},{relay:true},{policy:2}])
+ for(const patch of [{plant:4},{branch:6},{plant:1,reserve:9},{relay:true},{policy:2}])
   assert.throws(()=>validated(JSON.stringify({...s,...patch})))
 })
 test('副线取最高价，主线按顺序，切换后优先清积压',()=>{

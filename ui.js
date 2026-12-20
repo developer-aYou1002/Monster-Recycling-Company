@@ -27,6 +27,11 @@ function tone(freq,end,dur=.08,vol=.035,wave='square'){
 }
 function eventFx(type,e,d){
  if(type==='sale'||type==='pack'){ship({...e,pack:type==='pack'});return}
+ if(type==='repair'||type==='beacon'){
+  toast(type==='repair'?'修复胶囊生效 · 耐久恢复':'货箱已送达 '+g.r.beacons+'/3',1)
+  tone(420,1400,.23);return
+ }
+ if(type==='deploy'){combatSound(['','','','rail','scatter','arc'][d]);return}
  if(type==='invest'){
   cards()
   return
@@ -78,7 +83,7 @@ function music(){
  beat=(Math.floor(clock*4)+1)/4
 }
 let tab=0,clock=0,autosave=0,stamp=0,belt=0,beltOut=0,frame=0
-const branches=['脉冲枪','熔芯霰炮','极光轨炮']
+const branches=builds.specs.map(w=>w.name)
 const hints=[
  '脉冲枪自动瞄准最近的怪物。按住左键可以手动集火，贴近目标让多发子弹同时命中。',
  '靠近残骸自动吸取。货舱满了也能继续战斗，发射回收弹就能腾出空间。',
@@ -93,8 +98,8 @@ function cards(){
   const l=s.lv[i],next=l===max?'满级':' → '+g.stat(i,l+1)
   return btn('buy'+i,'<span class="icon" style="--ink:'+pigment(i%6)+'">'+icons[i]+'</span><div><b>'+name+'</b> <i>Lv.'+l+'</i><small>'+desc+' '+g.stat(i)+next+'</small></div><span class="price" id="price'+i+'"></span>','row')
  }).join('')
- const label=s.branch?branches[s.branch]+' '+g.evolution()+' 阶':'主炮进化'
- $('#detail').innerHTML=(tab===0?'主炮 Lv.2 / 5 / 9 进化。E 施放专属技能，出勤前可切换分支。':tab===2?'扩建副线可自动分流、备弹。建成物流塔后可在战斗中自动卸货。':hints[tab])+'<div class="choices">'+btn('evolve',label,'evolve')+btn('plant','扩建 · '+s.plant+'/3')+btn('mods',s.mod<0?'核心改装':mods[s.mod][0])+'</div>'
+ const label=s.branch?(s.mastery[s.branch-1]?'★ ':'')+branches[s.branch]+' '+g.evolution()+' 阶':'主炮进化'
+ $('#detail').innerHTML=(tab===0?'主炮 Lv.2 至 5 开放五种分支，Lv.5 / 9 升阶。按 E 施放技能。':tab===2?'扩建副线可自动分流、备弹。建成物流塔后可在战斗中自动卸货。':hints[tab])+'<div class="choices">'+btn('evolve',label,'evolve')+btn('plant','扩建 · '+s.plant+'/3')+btn('mods',s.mod<0?'核心改装':mods[s.mod][0])+'</div>'
  economy()
 }
 function economy(){
@@ -129,6 +134,11 @@ function guide(start=false){
  show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，打爆黄箭头回收罐可破甲并获得三份材料。连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。按 Q 轮换材料，右键或空格发射选中材料，留到回厂则能卖钱。用回收弹打碎金色护甲，掉落三倍压缩材料。</p><p><strong>03　支援</strong>　首领出现前，第 7、24 秒可进绿圈卸货回血，或进金圈取弹超载。两次停靠组合强化，持续到本班结束。</p><p><strong>04　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀和本区材料双目标跨局累计，达标召唤首领。首领出现红色弹道时，用回收弹直接命中可截击，冷却 4 秒。</p><p><strong>05　扩建</strong>　货款用于升级，累计加工解锁自动副武器。击败六区首领，清除母巢。按 Esc 暂停。</p>',btn('book','材料图鉴')+btn(start?'launch':'back',start?'开始第一次出勤 ▶':'返回','primary'))
 }
 function report(r){
+ if(r.contract?.trek){
+  const c=r.contract
+  show('远征 '+c.leg+'/3 · '+systems.names[c.leg]+(r.clear?'成功':'撤回'),'<p>'+(r.clear?(c.leg===3?(s.branch?'★ '+branches[s.branch]+' · '+builds.mastery[s.branch]:'整轮完成，下一轮路线和强度已更新。'):'选择下一段强化，可在出发前换装。'):'保留已完成的路段和强化，可再次挑战本段。')+'</p>'+breakdown(r),btn('back','返回车间')+btn('trek','远征路线','primary'))
+  return
+ }
  if(r.contract){
   const note=r.clear?'合约奖金 '+money(r.bonus)+(r.flawless?'（含无伤 '+money(r.flawless)+'）':'')+'　·　累计全区原料加成 +'+Math.floor(s.depth/3):'合约层数未变，调整装备后可以重试。'
   show('深层合约　'+r.contract.level+' / 36　'+(r.clear?'完成':'撤回'),'<p>'+note+'</p>'+breakdown(r),btn('office','查看总部','primary')+btn('back','返回车间'))
@@ -153,6 +163,7 @@ function start(deep=false){
  frame=0
  release();clearFx();particles.length=0;noticeTime=0;s.help=true;if(!g.start(deep))return;save()
  $('#base').hidden=true;modal.hidden=true;hud.hidden=false
+ if(deep==='trek'&&!g.r.boss)toast(g.r.beacon?'护运 · 依次进入绿色货箱圈，停留 0.65 秒':'清场 · 限时击倒 '+g.r.contract.goal+' 只怪物',2)
  if(!deep)toast(districts[s.stage].join(' · ')+(s.stage?'　金甲怪用回收弹破甲 ×3':''),3.5)
  hud.innerHTML='<div class="bar"><div id="health"></div><div id="goal"></div><div id="heat"></div><div id="toolHUD"></div><em id="timer"></em>'+btn('pause','Ⅱ')+'</div><div id="boss"></div><div class="bar bottom"><div id="bag"></div><div id="ammo"></div><div id="stats"></div>'+btn('return','返厂')+'</div>'
  updateHud()
@@ -160,11 +171,16 @@ function start(deep=false){
 function updateHud(){
  const r=g.r,q=zones[r.z],id=r.free?r.freeId:r.cargo.at(-1)
  const meter=(a,b)=>'<meter min="0" max="'+b+'" value="'+a+'"></meter>'
- $('#health').innerHTML='耐久 '+r.hp+' / '+g.stat(3)+meter(r.hp,g.stat(3))
+ const maxHP=g.stat(3)+(r.boosts.includes(2)?5:0)
+ $('#health').innerHTML='耐久 '+r.hp+' / '+maxHP+meter(r.hp,maxHP)
  $('#goal').innerHTML=r.boss?(r.boss.guard>0?'护盾中 · ':r.boss.lockAngle!=null&&!(r.boss.counterCD>0)?'可截击 · ':r.boss.rage?'暴走 · ':'')+q[1]+meter(r.boss.hp,r.boss.max):'击倒 '+Math.min(r.quota,s.progress[r.z]+r.kills)+' / '+r.quota+'<br>'+types[r.z][0]+' '+Math.min(orders[r.z],s.delivered[r.z]+r.local)+' / '+orders[r.z]
+ if(r.contract?.trek&&!r.boss){
+  const n=r.contract.leg===1?r.kills:r.beacons
+  $('#goal').innerHTML='远征 '+systems.names[r.contract.leg]+' '+n+'/'+r.contract.goal+meter(n,r.contract.goal)
+ }
  $('#heat').innerHTML=(r.burst>0?'超载 '+r.burst.toFixed(1)+'s':'超载充能')+meter(r.burst>0?r.burst*25:r.heat,100)
  $('#toolHUD').textContent=r.tool.rank?toolLabel()+' · '+Math.max(0,r.tool.cd).toFixed(1)+'s':'左键引爆回收罐'
- if(r.evo)$('#toolHUD').textContent='E '+(s.branch===1?'爆破突进':'蓄力贯穿')+' · '+(r.skillCD>0?r.skillCD.toFixed(1)+'s':r.charge?Math.floor(r.charge/.86*100)+'%':'就绪')+(r.tool.rank?'\n'+$('#toolHUD').textContent:'')
+ if(r.evo)$('#toolHUD').textContent='E '+builds.specs[s.branch].skill+' · '+(r.skillCD>0?r.skillCD.toFixed(1)+'s':r.charge?Math.floor(r.charge/.86*100)+'%':'就绪')+(r.tool.rank?'\n'+$('#toolHUD').textContent:'')
  $('#boss').textContent=r.boss?.trick?techniques.tips[r.z]+(r.z===5?'　'+Math.max(0,1.85-r.boss.trick.age).toFixed(1)+'s':''):''
  $('#notice').classList.toggle('lower',r.y<81)
  $('#timer').textContent=Math.ceil(r.time)+' 秒'+(r.contract&&!r.wounds?' ★':'')
@@ -178,11 +194,11 @@ function updateHud(){
 }
 function pause(){
  release()
- show('暂停出勤','<p>移动 WASD　·　左键瞄准　·　空格发射回收弹</p><p>进化后按 E 突进，轨炮按住 E 蓄力，松开发射。红线出现时让回收弹直接命中首领，可取消本次弹幕并超载，冷却 4 秒。首领出现前，第 7、24 秒开放支援站。每次开放 12 秒，站稳 0.38 秒停靠。绿站卸货、修复 2 点、全场吸附 5 秒。金站补给 8 发免费弹并超载 4 秒。</p>'+routes.map(([name,desc],i)=>'<p><strong>'+['绿＋绿','绿＋金','金＋金'][i]+'　'+name+'</strong>　'+desc+'</p>').join(''),btn('return','提前返厂')+btn('resume','继续出勤','primary'))
+ show('暂停出勤','<p>移动 WASD　·　左键瞄准　·　空格发射回收弹</p><p>按 E 使用分支技能，左键瞄准。轨炮按住 E 蓄力，松开发射。红线出现时让回收弹直接命中首领，可取消本次弹幕并超载，冷却 4 秒。首领出现前，第 7、24 秒开放支援站。每次开放 12 秒，站稳 0.38 秒停靠。绿站卸货、修复 2 点、全场吸附 5 秒。金站补给 8 发免费弹并超载 4 秒。</p>'+routes.map(([name,desc],i)=>'<p><strong>'+['绿＋绿','绿＋金','金＋金'][i]+'　'+name+'</strong>　'+desc+'</p>').join(''),btn('return','提前返厂')+btn('resume','继续出勤','primary'))
 }
 function finish(r){
  noticeTime=0;$('#notice').hidden=true;release();save()
- if(r.clear&&!s.calm){finalBlow(r);return}
+ if(r.clear&&r.boss&&!s.calm){finalBlow(r);return}
  base();report(r);tone(370,740,.38)
 }
 function linePanel(){
@@ -226,8 +242,18 @@ function act(a){
   s.auto=+a.slice(4);save();officePanel();return
  }
  if(a.startsWith('floor')){s.floor=+a.slice(5);save();officePanel();return}
+ if(a.startsWith('bundle')){
+  const id=+a.slice(6),w=builds.specs[id]
+  if(!canBuild(id))return toast('主炮、副武器或核心尚未解锁')
+  s.branch=id;s.tool=w.tool;s.mod=w.mod;base();toast('已装配 '+w.name+' · 双联动',1.3);return
+ }
+ if(a.startsWith('recipe')&&s.plant>=2){s.recipe=+a.slice(6);g.machineTime=0;save();assemblyPanel();return}
+ if(a.startsWith('supply')&&s.plant>=2){s.supply=+a.slice(6);save();assemblyPanel();return}
+ if(a.startsWith('ratio')&&s.plant>=2){s.ratio=+a.slice(5);save();assemblyPanel();return}
+ if(a.startsWith('perk')){if(systems.choose(s,+a.slice(4)))save();trekPanel();return}
  if(a.startsWith('branch')){
-  if(!g.evolution())return toast('先将脉冲枪升至 Lv.2')
+  const level=builds.specs[+a.slice(6)].level
+  if(s.lv[0]<level)return toast('主炮达到 Lv.'+level+' 后解锁')
   s.branch=+a.slice(6);base();toast('已装配 '+branches[s.branch]);return
  }
  if(a.startsWith('policy')&&s.plant){s.policy=+a.slice(6);save();plantPanel();return}
@@ -253,6 +279,9 @@ function act(a){
  case 'line':linePanel();break
  case 'office':officePanel();break
  case 'deep':start(true);break
+ case 'assembly':assemblyPanel();break
+ case 'trek':trekPanel();break
+ case 'depart':start('trek');break
  case 'evolve':evolvePanel();break
  case 'plant':plantPanel();break
  case 'expand':
@@ -275,8 +304,8 @@ function act(a){
  case 'reset':show('清除所有进度？','<p>此操作无法撤销。</p>',btn('erase','确认清除')+btn('options','取消','primary'));break
  case 'export':downloadSave();break
  case 'import':selectSave();break
- case 'restore':protectedSave=failed=false;Object.assign(s,imported);g.aux=g.line=0;shipments.length=0;tab=0;base();break
- case 'erase':protectedSave=failed=false;Object.assign(s,fresh());g.aux=g.line=0;shipments.length=0;tab=0;base();break
+ case 'restore':protectedSave=failed=false;Object.assign(s,imported);g.machineTime=g.aux=g.line=0;shipments.length=0;tab=0;base();break
+ case 'erase':protectedSave=failed=false;Object.assign(s,fresh());g.machineTime=g.aux=g.line=0;shipments.length=0;tab=0;base();break
  }
 }
 document.onclick=e=>{const b=e.target.closest('button');if(b){b.blur();act(b.dataset.do)}}
@@ -352,6 +381,7 @@ function loop(now){
    if(running)belt+=dt*Math.min(4,g.stat(9))
    if(shipments.some(b=>!b.pack&&!b.lane&&clock-b.at<.94))beltOut+=dt*2.83
    if(frame%2===0){sky(clock,s.stage);machine()}
+   if(frame%3===0&&!modal.hidden&&$('#assemblyState'))assemblyStatus()
    if(sale||prior!==s.reserve){economy();ledger();plantStatus();officeStatus()}
   }
  }
@@ -388,6 +418,10 @@ function breakdown(r){
 }
 function routeHint(){
  const r=g.r
+ if(r.pointBlank>r.elapsed)return '爆破增伤 '+(r.pointBlank-r.elapsed).toFixed(1)+'s'
+ if(r.beacon)return '护运 · 进入绿圈停留 '+Math.max(0,.65-r.hold).toFixed(1)+' 秒'
+ if(r.item&&r.elapsed<2.2)return '已携带 '+systems.supplies[r.item]
+ if(r.kit.blocked)return '拦截 '+r.kit.blocked+' 发 · '+r.kills+' 击倒'
  if(sceneFx.clear>0&&sceneFx.streak>=3)return '连消 × '+sceneFx.streak+'　·　'+r.kills+' 击倒'
  if(r.pads.length){
   const left=r.stops.length?routes[r.stops[0]][0]:'卸货回血＋吸附'
@@ -412,14 +446,6 @@ function designs(){
   return '<div class="design">'+rows+(lv?btn('equip'+i,i===s.tool?'已装配':'装配',i===s.tool?'active':''):'<span>锁定</span>')+'</div>'
  }).join('')
  show('研发室 · 自动副武器','<p>累计加工成品就能解锁和升级，不消耗材料。出勤时装备一件，整班生效。第一件自动装配。</p><div id="designs">'+list+'</div>',btn('line','生产明细')+btn('back','返回车间','primary'))
-}
-function evolvePanel(){
- const tier=g.evolution()
- const status=tier?'当前 '+tier+' 阶 · 每 '+(7-tier)+' 轮齐射加发一次，中心弹可破甲。':'主炮达到 Lv.2 后可免费换装，保留所有基础强化。'
- show('主炮进化 · '+branches[s.branch],'<p>'+status+'</p>'+[
-  ['熔芯霰炮','近身清群','E 沿移动方向突进并爆破，短暂无敌、吸货。命中 3 只冷却减半。'],
-  ['极光轨炮','远程穿透','按住 E 蓄力，左键瞄准，松开或蓄满贯穿全线。每穿一只增伤 35%，最多四层。']
- ].map(([name,tag,desc],i)=>btn('branch'+(i+1),'<b>'+name+'　'+tag+'</b><small>'+desc+'</small>',s.branch===i+1?'path active':'path')).join('')+'<p>Lv.2 → Lv.5 → Lv.9　每阶缩短一轮间隔，三阶全弹破甲。锁定回收罐时优先引爆。</p>',btn('branch0','装回脉冲枪')+btn('back','返回','primary'))
 }
 function plantStatus(){
  const el=$('#plantState')
@@ -457,4 +483,45 @@ function officePanel(){
  const next=c?'第 '+c.level+' 层　'+zones[c.z][1]+' · 35 秒 · '+money(c.bonus)+'　无伤 +25%':s.depth===36?'全部 36 层已完成':'首次通关六区后解锁 36 层合约'
  show('总部研究　·　跨周目保留','<strong id="budget"></strong>'+rows+auto+'<div class="contract"><b>'+next+'</b><small>每过 2 层，研究上限 +1。每过 3 层，所有区域原料倍率 +1。</small></div>',btn('plant','车间扩建')+btn('back','返回')+(c?btn('deep','挑战合约 ▶','primary'):''))
  officeStatus()
+}
+function canBuild(i){
+ const w=builds.specs[i]
+ return s.lv[0]>=w.level&&research(s,w.tool)>0&&(s.won||s.loop||s.open>w.mod)
+}
+function evolvePanel(){
+ const rows=builds.specs.slice(1).map((w,j)=>{
+  const i=j+1,unlocked=s.lv[0]>=w.level
+  const link=s.tool===w.tool&&research(s,w.tool),core=s.mod===w.mod
+  const pair=(on,name,desc)=>'<small class="'+(on?'linked':'')+'">'+(on?'◆ ':'◇ ')+name+' · '+desc+'</small>'
+  return '<div class="loadout" style="--c:'+w.color+'"><div><b>'+(s.mastery[i]?'★ ':'')+w.name+'</b>　'+w.passive+'　·　'+w.action+
+   pair(link,blueprints[w.tool].name,w.link)+pair(core,mods[w.mod][0],w.core)+'</div><div>'+
+   btn('branch'+i,!unlocked?'Lv.'+w.level:s.branch===i?'已装备':'换主炮',s.branch===i?'active':'')+
+   '<button data-do="bundle'+i+'" '+(canBuild(i)?'':'disabled')+'>整套装配</button></div></div>'
+ }).join('')
+ show('武器流派 · '+branches[s.branch],'<div id="loadouts">'+rows+'</div><small>◆ 已匹配装备。换主炮保留副武器和核心，整套装配同时切换三件。Lv.5 / 9 升阶。</small>',btn('branch0','装回脉冲枪')+btn('designs','副武器')+btn('mods','核心')+btn('back','返回','primary'))
+}
+function assemblyPanel(){
+ if(s.plant<2)return show('自动装配线','<p>建成双速机组后可将主线部分原料分给装配线。12 份原料加工为 3 个零件，再自动合成一件出勤补给。</p>',btn('plant','前往扩建','primary')+btn('back','返回'))
+ const options=(action,values,sel,base=0)=>'<div class="choices">'+values.map((name,i)=>btn(action+(i+base),name,sel===i+base?'active':'')).join('')+'</div>'
+ show('自动装配线 · 出勤补给','<canvas id="assemblyArt" width="448" height="46"></canvas><div id="assemblyState"></div><b>主线分流比例</b>'+options('ratio',['25%','50%','75%'],s.ratio,1)+
+  '<b>自动制造</b>'+options('recipe',['暂停',...systems.supplies.slice(1),'轮产'],s.recipe)+
+  '<b>出勤自动携带一件</b>'+options('supply',systems.supplies,s.supply)+
+  '<p>胶囊在半血时修复至多 4 点。电芯使主动技能冷却缩短 25%。燃料开场超载 5 秒。轮产优先补最少的一类。每类存 6 件，满仓恢复销售。</p>',btn('plant','副线策略')+btn('back','返回','primary'))
+ assemblyStatus()
+}
+function assemblyStatus(){
+ const state=!s.recipe?'已暂停':s.items[systems.target(s)]===6?'满仓':s.parts>=3?'封装中':s.billet>=4?'冲压中':s.stock.some(Boolean)?'进料中':'待料'
+ assemblyArt(state)
+ $('#assemblyState').innerHTML='<div class="assembly"><b>原料<br>'+s.billet+' / 60</b>→<b>零件<br>'+s.parts+' / 3</b>→<b>'+state+'<br>累计 '+num(s.packedTotal)+'</b></div><small>4 份原料 → 1 个零件　·　3 个零件 → 1 件补给</small><div class="line">'+s.items.map((n,i)=>'<strong>'+systems.supplies[i+1]+' × '+n+'</strong>').join('')+'</div>'
+}
+function trekPanel(){
+ const c=systems.trek(s)
+ if(!c)return show('轮换远征','<p>通关六区后开启。每轮依次清场、护送三批货物、挑战首领。每段结算保留收益，段间可换装和选择强化。</p>',btn('back','返回'))
+ const pick=s.trek&&!s.buffs[s.trek-1]
+ const goals=['','击倒 '+c.goal+' 只怪物','依次进入三处绿圈，每处停留 0.65 秒','击败'+zones[c.z][1]]
+ const route=[1,2,3].map(i=>'<div class="leg '+(i===c.leg?'current':'')+'">0'+i+'　'+systems.names[i]+'<br>'+zones[(s.clears+i+2)%6][0]+'</div>').join('')
+ const perks=systems.perks.slice(1).map((name,i)=>'<button data-do="perk'+(i+1)+'" '+(pick&&!s.buffs.includes(i+1)?'':'disabled')+' class="'+(s.buffs.includes(i+1)?'active':'')+'">'+name+'</button>').join('')
+ const stars=s.mastery.reduce((a,b)=>a+b,0)
+ const info='<p><em>武器专精 '+stars+'/5</em>　'+(s.branch?(s.mastery[s.branch-1]?'已获':'斩首通关解锁')+' · '+builds.mastery[s.branch]:'装配进化武器后完成斩首可解锁专精')+'</p>'
+ show('轮换远征 · 第 '+(s.clears+1)+' 轮','<div class="choices">'+route+'</div><div class="contract"><b>'+goals[c.leg]+'　·　'+c.time+' 秒　·　'+money(c.bonus)+'</b><small>强度 '+c.tier+' / 24　·　斩首纪录 '+(s.record?(s.record/1000).toFixed(2)+' 秒':'暂无')+'</small></div><p>'+(pick?'选择一项本轮强化，选定后不可更换。':'完成前两段各选一次强化，整轮结束后重置。')+'</p><div class="choices perks">'+perks+'</div><p>'+branches[s.branch]+'　·　'+toolLabel()+'　·　'+(s.supply?systems.supplies[s.supply]+' × '+s.items[s.supply-1]:'无补给')+'</p>'+info+'<small>撤回保留已完成的路段。每轮轮换区域，强度随通关轮数和深层合约层数提升。</small>',btn('back','返回')+btn('evolve','调整流派')+btn('assembly','装配')+(pick?'':btn('depart','出发 ▶','primary')))
 }

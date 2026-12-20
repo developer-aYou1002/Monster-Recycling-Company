@@ -1,0 +1,111 @@
+// 每个分支有两个独立联动条件，按出勤时的副武器等级和核心锁定。
+const builds=(()=>{
+ const specs=[
+  {name:'脉冲枪',level:0},
+  {name:'熔芯霰炮',skill:'爆破突进',level:2,tool:1,mod:0,passive:'近距扇射',action:'突进增伤 1.4 秒，贴脸双爆，命中三只冷却减半',link:'突进令锯盘立即就绪',core:'落点命中恢复 1 耐久',color:'#ff9257'},
+  {name:'极光轨炮',skill:'蓄力贯穿',level:2,tool:2,mod:1,passive:'远程穿透',action:'按住 E 蓄力，松开贯穿，后排每层增伤 35%',link:'命中后追加一次雷击',core:'贯穿两只返还一半冷却',color:'#60eaff'},
+  {name:'霜环投射器',skill:'极寒陷阱',level:3,tool:0,mod:2,passive:'冰弹溅射减速',action:'在瞄准点布下冰场，减速后周期碎冰破甲',link:'弹跳胶弹使冰场扩至 68',core:'冰场持续吸取掉落',color:'#9cbcff'},
+  {name:'绯刃切割机',skill:'公转刃阵',level:4,tool:1,mod:3,passive:'双向回旋刃',action:'贴敌绕行，环刃切割并拦截碰到的敌弹',link:'环刃额外增加两片',core:'拦下敌弹续超载 0.25 秒',color:'#ff83ab'},
+  {name:'伏特工程炮',skill:'架设电塔',level:5,tool:2,mod:4,passive:'连锁放电',action:'瞄准架塔，间歇电击附近目标，站近加速',link:'电塔额外跳跃两次',core:'电塔首次开火补一发本区弹',color:'#ffe37b'}
+ ]
+ const mastery=['','突进后无敌延长至 0.65 秒','蓄力时间缩短至 0.56 秒','冰场结束前追加碎冰冲击','刃阵持续时间延长 0.8 秒','电塔始终以近身速度开火']
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+ const aim=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)
+ function kit(s,r){
+  const spec=specs[s.branch]
+  return {master:!!s.mastery[s.branch-1],link:!!(r.evo&&r.tool.rank&&r.tool.id===spec.tool),core:!!(r.evo&&s.mod===spec.mod),nodes:[],blades:[],sparks:[],blocked:0}
+ }
+ function arc(g,from,count,power,range,first){
+  const r=g.r,seen=new Set()
+  for(let j=0;j<count;j++){
+   let to=first,limit=range
+   if(!to)for(const e of r.enemies){
+    if(e.dead||seen.has(e))continue
+    const d=dist(e,from)
+    if(d<=limit){to=e;limit=d}
+   }
+   if(!to)break
+   first=null;seen.add(to)
+   r.kit.sparks.push({x:from.x,y:from.y,tx:to.x,ty:to.y,life:.16})
+   g.damage(to,power,aim(from,to),j===0)
+   from=to
+  }
+ }
+ function frost(g,p,rad,power,crack){
+  for(const e of g.r.enemies){
+   if(e.dead||dist(p,e)>rad+e.size)continue
+   const frozen=e.slow>0
+   e.slow=Math.max(.96,e.slow)
+   g.damage(e,power*(crack&&frozen?2:1),aim(p,e),crack&&frozen)
+  }
+ }
+ function passive(g,enemy,dmg){
+  const r=g.r,k=r.kit
+  if(g.s.branch===3){
+   g.fire(r,r.aim,dmg*1.4)
+   Object.assign(r.shots.at(-1),{evolved:3,manual:false})
+  }else if(g.s.branch===4){
+   for(const sign of [-1,1])k.blades.push({x:r.x,y:r.y,a:r.aim+sign*.22,age:0,hits:new Set(),power:dmg*(1+r.evo*.35)})
+  }else if(enemy&&!enemy.dead)arc(g,r,2+r.evo,dmg*1.7,108,enemy)
+ }
+ function cast(g,input){
+  const r=g.r,k=r.kit,id=g.s.branch
+  const target=input.aim||r.enemies.filter(e=>!e.dead).sort((a,b)=>dist(r,a)-dist(r,b))[0]||r
+  const loc={x:Math.min(466,Math.max(14,target.x)),y:Math.min(229,Math.max(46,target.y))}
+  const radius=id===3?(k.link?68:49):id===4?36:103
+  k.nodes.push({...loc,id,radius,left:[0,0,0,3,k.master?3.4:2.6,4][id],pulse:0,first:true})
+  r.skillCD=[0,0,0,4.15,3.8,5][id];r.casts++
+  g.fx('deploy',r,id)
+ }
+ function step(g,dt){
+  const r=g.r,k=r.kit,dmg=g.stat(0)
+  k.sparks=k.sparks.filter(l=>(l.life-=dt)>0)
+  for(const b of k.blades){
+   b.age+=dt
+   if(b.age>=.39){
+    if(!b.back){b.back=true;b.hits.clear()}
+    if(dist(b,r)<9){b.age=2;continue}
+    b.a=aim(b,r)
+   }
+   b.x+=Math.cos(b.a)*dt*292;b.y+=Math.sin(b.a)*dt*292
+   for(const e of r.enemies)if(!e.dead&&!b.hits.has(e)&&dist(e,b)<8+e.size){
+    b.hits.add(e);g.damage(e,b.power,b.a,b.back||r.evo===3)
+   }
+  }
+  k.blades=k.blades.filter(b=>b.age<1.4)
+  for(const p of k.nodes){
+   p.left-=dt;p.pulse-=dt
+   if(p.id===3&&k.master&&p.left<=0)frost(g,p,p.radius+14,dmg*6,true)
+   if(p.id===4){
+    const n=2+r.evo+(k.link?2:0)
+    p.orbit=[]
+    for(let i=0;i<n;i++){
+     const a=r.elapsed*6+i*Math.PI*2/n
+     const blade={x:r.x+Math.cos(a)*36,y:r.y+Math.sin(a)*36}
+     p.orbit.push(blade)
+     for(const e of r.enemies)if(!e.dead&&!(e.cutUntil>r.elapsed)&&dist(blade,e)<10+e.size){
+      e.cutUntil=r.elapsed+.16;g.damage(e,dmg*(1.6+r.evo*.45),aim(r,e),true)
+     }
+     for(const h of r.hazards)if(h.life>0&&dist(blade,h)<11){
+      h.life=0;k.blocked++
+      if(k.core)r.burst=Math.min(7,Math.max(0,r.burst)+.25)
+     }
+    }
+    r.hazards=r.hazards.filter(h=>h.life>0)
+   }else if(p.pulse<=0){
+    if(p.id===3){
+     frost(g,p,p.radius,dmg*(1.4+r.evo*.5),true);p.pulse+=.45
+     if(k.core)r.magnet=Math.max(r.magnet,.5)
+    }else{
+     arc(g,p,2+(k.link?2:0),dmg*(1.6+r.evo*.6)*(dist(p,r)<58?1:.65),p.radius)
+     p.pulse+=(k.master||dist(p,r)<58)?.29:.65
+     if(p.first&&k.core){r.free++;r.freeId=r.z}
+    }
+    p.first=false
+   }
+  }
+  k.nodes=k.nodes.filter(p=>p.left>0)
+ }
+ return {mastery,specs,kit,cast,passive,step,frost,arc}
+})()
+if(typeof module!=='undefined')module.exports=builds

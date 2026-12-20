@@ -119,3 +119,37 @@ function auxiliaryLine(t,recent){
  factoryLabel(207,110,43,'副线 '+g.auxRate()+'/s',aqua)
  factoryLabel(254,110,47,'备弹 '+s.reserve+'/8',gold)
 }
+// 小型装配台只读生产进度。没有正在加工的零件时，冲头与滚轮保持静止。
+function assemblyArt(state){
+ const c=$('#assemblyArt').getContext('2d')
+ const box=(x,y,w,h,fill)=>{c.fillStyle=fill;c.fillRect(Math.round(x),Math.round(y),w,h)}
+ const working=state==='冲压中'||state==='封装中'
+ const progress=working?Math.min(g.machineTime*4,1):0
+ const active=working?aqua:edge
+ box(0,0,448,46,'#101227')
+ box(0,34,448,10,'#393d5a')
+ for(let x=0;x<448;x+=13){
+  box(x,35,10,8,ink);box(x+2,37,6,4,edge);box(x+2+progress*5,38,2,2,'#d9e7fb')
+ }
+ for(const x of [130,292]){
+  box(x-23,9,46,25,steel);box(x-18,10,36,24,ink)
+  box(x-25,4,50,10,'#bb6838');box(x-25,4,50,3,gold)
+  for(let j=-2;j<=2;j++)box(x-3+8*j,9,6,3,active)
+  const h=11*Math.sin(progress*Math.PI)
+  box(x-7,14,14,4+h,edge);box(x-14,17+h,28,4,'#cedeef')
+ }
+ for(let i=0;i<Math.min(5,Math.floor(s.billet/4));i++){
+  const x=102-i*20+progress*12
+  box(x-6,20,14,14,'#944d39');box(x-6,20,14,4,'#ffbb68');box(x-2,20,4,13,'#e88541')
+ }
+ for(let i=0;i<s.parts;i++){
+  const x=247-i*34+progress*22
+  box(x-10,24,20,9,'#487e9a');box(x-8,21,16,4,'#77ebf9');box(x-3,25,6,6,ink)
+ }
+ for(let i=0;i<3;i++){
+  const x=350+32*i,color=['#70ecaf','#6bd8fe','#ffae4f'][i]
+  box(x,15,21,18,s.items[i]?color:steel);box(x+3,17,15,14,ink)
+  for(let j=0;j<s.items[i];j++)box(x+4+j%3*5,25-6*Math.floor(j/3),3,5,color)
+  box(x+5,11,11,4,s.recipe&&systems.target(s)===i?gold:edge)
+ }
+}

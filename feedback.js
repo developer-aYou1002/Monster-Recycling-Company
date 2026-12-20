@@ -114,7 +114,7 @@ function weaponBarrel(g,t){
  const back=Math.sin(a)<-.62
  const x=r.x+(Math.cos(a)>=0?1:-1)*(back?8:3),y=r.y+(back?-1:4)
  const len=15+Math.min(5,g.s.lv[0])-Math.round(flash*(r.evo&&r.salvos%r.period===0?72:40))
- const color=r.evo?(g.s.branch===1?'#ff9752':'#64ecff'):hot?gold:energy?'#de96ff':aqua
+ const color=r.evo?builds.specs[g.s.branch].color:hot?gold:energy?'#de96ff':aqua
  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.rotate(a)
  rect(1,-4,len+2,9,ink);rect(2,-3,len,6,'#4f5872')
  rect(2,-3,len,1,'#a1abc0');rect(4,-1,len-3,2,color)
@@ -123,11 +123,21 @@ function weaponBarrel(g,t){
  for(let i=0;i<Math.min(4,g.s.lv[0]);i++)rect(5+i*3,1,2,2,gold)
  if(hot||energy){rect(1,-5,9,2,ink);rect(3,-5,6,1,color)}
  if(r.evo){
+  if(g.s.branch>=3){
+   for(let k of [-1,1]){
+    rect(6,k*5-2,len-2,4,ink)
+    rect(7,k*5-1,len-4,2,color)
+    if(g.s.branch===3)gemMark(len,k*5,3,color)
+    if(g.s.branch===4)rotor(len,k*5,t*7,5,color)
+    if(g.s.branch===5){rect(len,k*5-1,8,2,gold);disk(len+7,k*5,2,color)}
+   }
+  }else{
   const rail=g.s.branch===2
   for(const k of [-1,1]){
    rect(7,k*5-2,rail?len+2:len-2,4,ink)
    rect(8,k*5-1,rail?len:len-4,2,color)
    if(!rail)rect(len,k*5-2,5,4,'#ce5637')
+  }
   }
   for(let i=0;i<r.period;i++)rect(3+i*2,-2,1,3,i<r.salvos%r.period?color:ink)
  }
@@ -220,7 +230,7 @@ function showFinale(dt){
   ctx.textAlign='center';ctx.font='bold 14px sans-serif'
   ctx.fillStyle='#fff4d5';ctx.fillText(zones[id][1]+'  ·  已击破',240,150)
   ctx.font='bold 10px sans-serif';ctx.fillStyle=c
-  ctx.fillText(v.result.contract?'深层合约  /  '+v.result.contract.level+' 层完成':'回收核心  /  '+mods[id][0],240,168)
+  ctx.fillText(v.result.contract?.trek?'远征完成':v.result.contract?'深层合约  /  '+v.result.contract.level+' 层完成':'回收核心  /  '+mods[id][0],240,168)
   ctx.globalAlpha=1
  }
  if(u>.31+v.note*.13&&v.note<4){

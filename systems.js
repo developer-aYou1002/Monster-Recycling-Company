@@ -1,0 +1,85 @@
+// 装配线只从主线分流，副线保留原有的备弹和自动售货策略。
+const systems=(()=>{
+ const supplies=['未装配','修复胶囊','冷却电芯','增压燃料']
+ const perks=['','全武器伤害 +30%','每段多 5 点耐久','每段开场超载 6 秒']
+ const names=['','清场','护运','斩首']
+ function defaults(){
+  return {mastery:[0,0,0,0,0],recipe:0,ratio:1,feed:0,billet:0,parts:0,items:[0,0,0],supply:0,packedTotal:0,
+   trek:0,buffs:[0,0],clears:0,record:0}
+ }
+ function target(s){
+  return s.recipe===4?s.items.indexOf(Math.min(...s.items)):s.recipe-1
+ }
+ function split(s,n){
+  if(!s.recipe||s.plant<2||s.billet>=60||s.items[target(s)]>=6)return 0
+  const total=s.feed+n*s.ratio
+  const take=Math.min(Math.floor(total/4),60-s.billet)
+  s.feed=total%4;s.billet+=take
+  return take
+ }
+ function assemble(g,dt){
+  const s=g.s
+  let i=target(s)
+  if(i<0||s.plant<2||s.items[i]>=6){g.machineTime=0;return}
+  if(s.billet<4&&s.parts<3){g.machineTime=0;return}
+  g.machineTime+=dt
+  while(g.machineTime>=.25&&s.items[i]<6){
+   if(s.parts>=3){
+    s.parts-=3;s.items[i]++;s.packedTotal++;i=target(s)
+   }else if(s.billet>=4){s.billet-=4;s.parts++}
+   else{g.machineTime=0;break}
+   g.machineTime-=.25
+  }
+  if(s.items[i]>=6)g.machineTime=0
+ }
+ function trek(s){
+  if(!s.won&&!s.loop)return null
+  const leg=s.trek+1,tier=Math.min(24,Math.floor(s.depth/2)+s.clears)
+  return {trek:true,z:(s.clears+leg+2)%6,leg,tier,level:leg,
+   hp:Math.round(540000*1.15**tier),time:[0,22,20,32][leg],
+   goal:leg===1?38+Math.min(22,tier):leg===2?3:1,
+   bonus:Math.round([0,12000,20000,58000][leg]*1.22**tier)}
+ }
+ function deploy(g){
+  const s=g.s,r=g.r,c=r.contract
+  r.item=0;r.repair=false;r.boosts=c?.trek?s.buffs.slice():[]
+  if(s.supply&&s.items[s.supply-1]>0){r.item=s.supply;s.items[s.supply-1]--}
+  if(r.boosts.includes(2))r.hp+=5
+  if(r.boosts.includes(3))r.burst=6
+  if(r.item===3)r.burst+=5
+  if(!c?.trek)return
+  r.time=c.time;r.nextCall=Infinity;r.beacons=0;r.hold=0
+  r.power=140*1.12**c.tier
+  if(c.leg===2)r.beacon={x:57,y:92}
+ }
+ function objectives(g,dt){
+  const r=g.r,c=r.contract
+  if(!c?.trek||r.hp<=0)return
+  if(c.leg===1&&r.kills>=c.goal)r.clear=true
+  if(c.leg===2&&r.beacon){
+   const b=r.beacon
+   r.hold=Math.hypot(r.x-b.x,r.y-b.y)<25?r.hold+dt:0
+   if(r.hold>=.65){
+    r.hold=0;r.beacons++;r.hurt=Math.max(r.hurt,1)
+    r.beacon=[null,{x:419,y:179},{x:203,y:113},null][r.beacons]
+    if(!r.beacon)r.clear=true
+    g.fx('beacon',r)
+   }
+  }
+ }
+ function settle(s,r){
+  if(!r.clear)return
+  if(r.contract.leg===3){
+   if(s.branch)s.mastery[s.branch-1]=1
+   s.clears++;s.trek=0;s.buffs=[0,0]
+   const ms=Math.round(r.elapsed*1000)
+   if(!s.record||ms<s.record)s.record=ms
+  }else s.trek++
+ }
+ function choose(s,i){
+  if(!s.trek||s.buffs[s.trek-1]||![1,2,3].includes(i)||s.buffs.includes(i))return false
+  s.buffs[s.trek-1]=i;return true
+ }
+ return {target,defaults,split,assemble,trek,deploy,objectives,settle,choose,supplies,perks,names}
+})()
+if(typeof module!=='undefined')module.exports=systems

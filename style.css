@@ -126,3 +126,24 @@ strong{color:#70fbdc}
 .study em{min-width:8cqw;text-align:right}
 .contract{margin-top:.7cqw;padding:.9cqw 1cqw;background:#101227;color:#ffda72;border-left:.28cqw solid #ffa54b}
 .choices span{align-self:center;padding-top:.8cqw}
+.box:has(#loadouts){width:74cqw;padding:1.3cqw 1.8cqw}
+.loadout{display:flex;justify-content:space-between;align-items:center;border-left:.35cqw solid var(--c);padding:.48cqw 1cqw;margin:.45cqw 0;background:#13152a;font-size:1.16cqw}
+.loadout b{color:var(--c);font-size:1.36cqw}
+.loadout small{display:block;color:#afb5cd;font-size:1.11cqw}
+.loadout .linked{color:#7af7ce}
+.loadout button{margin:.2cqw;padding:.54cqw .8cqw}
+.loadout button:disabled{opacity:.5}
+.assembly,.leg{background:#0f1426;padding:1cqw;color:#76f4e0}
+.assembly{display:flex;align-items:center;justify-content:space-around;text-align:center}
+.assembly b{background:#272e47;min-width:10cqw;padding:.4cqw 1cqw;border-top:.23cqw solid #68e9c7}
+#assemblyState small{display:block;text-align:center;padding:.32cqw}
+.box:has(#assemblyState) .choices{margin:0 0 .65cqw}
+.box:has(#assemblyState) button{margin-top:.22cqw}
+.leg{flex:1;border-top:.28cqw solid #646c8c;color:#aeb7d6}
+.leg.current{border-color:#ffc658;color:#ffe89b}
+.perks button{white-space:normal}
+#assemblyArt{display:block;position:static;width:100%;height:auto}
+.box:has(#assemblyArt){width:59cqw;padding:1.35cqw 1.8cqw}
+.box:has(#assemblyArt) .assembly{padding:.45cqw}
+.box:has(#assemblyArt) .assembly b{line-height:1.32}
+.box:has(.perks){width:60cqw}

@@ -85,19 +85,23 @@ const techniques=(()=>{
    if(!down)return
    const a=input.x||input.y?Math.atan2(input.y,input.x):r.aim
    const start={x:r.x,y:r.y}
+   r.pointBlank=r.elapsed+1.4
    r.x=clamp(r.x+Math.cos(a)*62,10,470);r.y=clamp(r.y+Math.sin(a)*62,43,238)
-   r.hurt=Math.max(r.hurt,.32)
+   r.hurt=Math.max(r.hurt,r.kit.master?.65:.32)
    r.trail={...start,tx:r.x,ty:r.y,left:.28,blast:true}
    let hits=0
    for(const e of r.enemies){
-    if(e.dead||e.guard>0||dist(r,e)>44+e.size)continue
-    g.damage(e,g.stat(0)*(3+r.evo),Math.atan2(e.y-r.y,e.x-r.x),true);hits++
+    const d=dist(r,e)
+    if(e.dead||e.guard>0||d>44+e.size)continue
+    g.damage(e,g.stat(0)*(3+r.evo)*(d<=22+e.size?2:1),Math.atan2(e.y-r.y,e.x-r.x),true);hits++
    }
+   if(r.kit.link)r.tool.cd=0
+   if(r.kit.core&&hits)r.hp=Math.max(r.hp,Math.min(g.stat(3),r.hp+1))
    r.skillCD=hits>=3?1.6:3.2
    r.magnet=Math.max(r.magnet,.48)
    g.fx('dash',r,hits)
   }else{
-   if(down)r.charge=Math.min(.86,r.charge+dt)
+   if(down)r.charge=Math.min(.86,r.charge+dt*(r.kit.master?.86/.56:1))
    if(!r.charge||down&&r.charge<.86)return
    const ratio=r.charge/.86,width=3+ratio*6
    r.trail={x:r.x,y:r.y,tx:r.x+Math.cos(r.aim)*560,ty:r.y+Math.sin(r.aim)*560,left:.26,width}
@@ -106,9 +110,10 @@ const techniques=(()=>{
     .sort((a,b)=>a.forward-b.forward)
    for(let j=0;j<targets.length;j++){
     const e=targets[j].e
-    g.damage(e,g.stat(0)*(2+ratio*(5+r.evo*2))*(1+.35*Math.min(j,4)),r.aim,ratio>=.82)
+    g.damage(e,g.stat(0)*(1+Math.min(1,targets[j].forward/155)*ratio*.75)*(2+ratio*(5+r.evo*2))*(1+.35*Math.min(j,4)),r.aim,ratio>=.82)
    }
-   r.skillCD=1.25+ratio*1.8;r.charge=0
+   if(r.kit.link&&targets.length)r.tool.cd=0
+   r.skillCD=(1.25+ratio*1.8)*(r.kit.core&&targets.length>=2?.5:1);r.charge=0
    g.fx('beam',r,targets.length)
   }
   r.casts++

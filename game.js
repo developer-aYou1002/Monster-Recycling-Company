@@ -1,4 +1,6 @@
 'use strict'
+const ops=typeof module==='undefined'?systems:require('./systems')
+const weapons=typeof module==='undefined'?builds:require('./builds')
 const physics=typeof module==='undefined'?motion:require('./motion')
 const tactics=typeof module==='undefined'?techniques:require('./combat')
 const rules=typeof module==='undefined'?{orders,demand,warningStep}:require('./contracts')
@@ -32,7 +34,7 @@ const upgrades=[
  ['分拣机械臂','免费发射概率 %',180,6,n=>n*12]
 ]
 function fresh(){
- return {patents:[0,0,0],auto:0,floor:1,depth:0,branch:0,plant:0,policy:0,reserve:0,relay:false,cash:0,tool:0,delivered:zones.map(()=>0),mod:-1,crafted:types.map(()=>0),lv:upgrades.map(()=>0),stage:0,open:0,progress:zones.map(()=>0),stock:types.map(()=>0),
+ return {...ops.defaults(),patents:[0,0,0],auto:0,floor:1,depth:0,branch:0,plant:0,policy:0,reserve:0,relay:false,cash:0,tool:0,delivered:zones.map(()=>0),mod:-1,crafted:types.map(()=>0),lv:upgrades.map(()=>0),stage:0,open:0,progress:zones.map(()=>0),stock:types.map(()=>0),
   kills:0,runs:0,sales:0,loop:0,won:false,muted:false,calm:false,best:0,help:false}
 }
 const TAU=Math.PI*2, distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -63,7 +65,7 @@ function pattern(e,a){
 }
 class Game{
  constructor(save=fresh(),fx=()=>{}){
-  this.s=save;this.fx=fx;this.line=0;this.aux=0
+  this.s=save;this.fx=fx;this.machineTime=0;this.line=0;this.aux=0
  }
  labOpen(){return this.s.open>=3||this.s.loop>0}
  patentCap(){return this.s.won||this.s.loop?Math.min(30,12+Math.floor(this.s.depth/2)):6}
@@ -135,6 +137,7 @@ class Game{
  }
  // 库存按入库区域锁定基础价值，精炼倍率在出售时计算。
  process(dt){
+  ops.assemble(this,dt)
   const q=this.s.stock
   if(!q.some(Boolean)){this.line=this.aux=0;return 0}
   // 例如 30 次 1/60 秒应恰好产出一件，消除整件边界的浮点误差。
@@ -159,10 +162,13 @@ class Game{
    const i=q.findIndex(Boolean)
    if(i<0){this.line=0;break}
    const n=Math.min(Math.floor(this.line),q[i])
-   q[i]-=n;this.line-=n;this.s.crafted[i]+=n
-   const revenue=this.unitPrice(i)*n
+   q[i]-=n;this.line-=n
+   const units=n-ops.split(this.s,n)
+   if(!units)continue
+   this.s.crafted[i]+=units
+   const revenue=this.unitPrice(i)*units
    total+=revenue
-   this.fx('sale',{id:i,units:n,revenue})
+   this.fx('sale',{id:i,units,revenue})
   }
   if(!q.some(Boolean))this.aux=this.line=0
   this.s.cash+=total;this.s.sales+=total
@@ -171,7 +177,8 @@ class Game{
  }
  unitPrice(i){return Math.round(types[i][2]*6*this.stat(8)/100)}
  start(deep=false){
-  const contract=deep?this.contract():null
+  const contract=deep==='trek'?ops.trek(this.s):deep?this.contract():null
+  if(contract?.trek&&this.s.trek&&!this.s.buffs[this.s.trek-1])return false
   if(this.r||deep&&!contract)return false
   const s=this.s,z=contract?contract.z:s.stage,zone=zones[z]
   this.r={contract,...dispatch.dispatchState(),tool:workshop.loadout(s),tanks:workshop.canisters(z),detonations:0,x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
@@ -182,9 +189,11 @@ class Game{
   this.r.evo=s.branch?this.evolution():0
   this.r.period=7-this.r.evo
   this.r.relayCD=0
+  this.r.kit=weapons.kit(s,this.r)
+  ops.deploy(this)
   for(let i=0;i<7;i++)this.spawn(i*TAU/7,86)
-  if(contract){
-   this.r.time=35;this.spawn(Math.random()*TAU,128,true)
+  if(contract&&(!contract.trek||contract.leg===3)){
+   this.r.time=contract.time||35;this.spawn(Math.random()*TAU,128,true)
    this.r.boss.max=this.r.boss.hp=contract.hp
   }
   return true
@@ -207,7 +216,11 @@ class Game{
  hurt(){
   const r=this.r
   if(r.clear||r.hurt>0)return
-  r.wounds++;r.hp--;r.hitTime=.12;r.hurt=this.s.mod===0?1.8:1.1;this.fx('hurt',r)
+  r.wounds++;r.hp--
+  if(r.item===1&&!r.repair&&r.hp<=this.stat(3)/2){
+   r.hp+=Math.min(4,this.stat(3)-r.hp);r.repair=true;this.fx('repair',r)
+  }
+  r.hitTime=.12;r.hurt=this.s.mod===0?1.8:1.1;this.fx('hurt',r)
  }
  damage(e,n,a,special=false){
   if(e.dead||e.guard>0)return
@@ -216,6 +229,7 @@ class Game{
    e.armor=false;e.compressed=true;r.armored++
    this.fx('break',e)
   }
+  if(r.boosts.includes(1))n*=1.3
   n*=tactics.armor(this,e,a,special)
   e.hp-=n*(e.armor?.22:1);e.flash=.07
   physics.kick(e,a,e.hp<=0?215:special?161:88)
@@ -272,7 +286,12 @@ class Game{
    r.counters++;r.burst=Math.max(r.burst,1.25)
    this.fx('counter',e)
   }
-  this.damage(e,b.n,b.a,k>=0||!!b.breaker)
+  if(b.evolved===3){
+   weapons.frost(this,b,24+r.evo*4,b.n,true)
+   this.fx('boom',{x:b.x,y:b.y,kind:2});b.life=0;return
+  }
+  const close=b.evolved===1&&distance(e,r)<62+e.size
+  this.damage(e,b.n*(close?2.2:1),b.a,k>=0||!!b.breaker)
   if(b.pierce&&b.hits.size<b.pierce)return
   if(k===2||(k===-1&&this.s.mod===5&&b.hits.size<3))return
   b.life=0
@@ -304,7 +323,12 @@ class Game{
   let target=r.lock||input.aim||enemy
   if(target)r.aim=angle(r,target)
   const priorCasts=r.casts
-  tactics.skill(this,input,dt)
+  if(this.s.branch>=3&&r.evo){
+   r.skillCD=Math.max(0,r.skillCD-dt)
+   if(input.skill&&!r.skillCD)weapons.cast(this,input)
+   weapons.step(this,dt)
+  }else tactics.skill(this,input,dt)
+  if(r.item===2&&r.skillCD>0)r.skillCD=Math.max(0,r.skillCD-dt/3)
   if(input.alt)this.special()
   // 突进会改变玩家位置；突进、光束和磁暴可能在这一帧清空所有目标。
   if(r.casts!==priorCasts||enemy?.dead){
@@ -314,7 +338,7 @@ class Game{
   }
   if(target&&r.gun<=0){
    const count=this.stat(2)+(r.route===2?2:0)+(r.burst>0?2:0)
-   const dmg=this.stat(0)*(r.burst>0&&this.s.mod===3?2:1)
+   const dmg=this.stat(0)*(r.pointBlank>r.elapsed?1.55:1)*(r.burst>0&&this.s.mod===3?2:1)
    for(let j=0;j<count;j++){
     // 对准罐体时，把正中一发改为引爆弹。它只击中选定的罐，其余弹道照常处理。
     const fuse=r.lock&&j===Math.floor(count/2)
@@ -323,6 +347,8 @@ class Game{
    }
    // 进化弹不覆盖锁罐弹和普通弹，计数以主炮齐射为准。
    if(r.evo&&(r.salvos+1)%r.period===0&&!r.lock){
+    if(this.s.branch>=3)weapons.passive(this,enemy,dmg)
+    else{
     const scatter=this.s.branch===1
     const n=scatter?3+r.evo*2:1
     for(let j=0;j<n;j++){
@@ -331,6 +357,7 @@ class Game{
       pierce:scatter?1:r.evo+3,breaker:r.evo===3||j===Math.floor(n/2),manual:false})
     }
     this.fx(scatter?'scatter':'rail',r)
+    }
    }
    if(++r.salvos%3===0&&enemy&&this.s.mod===1){
     this.fire(r,angle(r,enemy)-.045,dmg)
@@ -339,6 +366,7 @@ class Game{
    r.gun=Math.max(-dt,r.gun)+1/(this.stat(1)*(r.burst>0?2:1))
    this.fx('fire',r)
   }
+  if(enemy?.dead)enemy=nearest(r.enemies,r)
   if(enemy&&r.drone<=0){
    for(let i=0;i<this.stat(10);i++){
     const d=this.drone(i)
@@ -430,12 +458,13 @@ class Game{
   r.x=clamp(r.x,10,470);r.y=clamp(r.y,43,238)
   if(!r.boss)rules.warningStep(this,dt)
   dispatch.stationStep(this,dt)
-  if(!r.boss&&rules.demand(this)===0&&this.s.progress[r.z]+r.kills>=r.quota)this.spawn(Math.random()*TAU,130,true)
+  if(!r.contract&&!r.boss&&rules.demand(this)===0&&this.s.progress[r.z]+r.kills>=r.quota)this.spawn(Math.random()*TAU,130,true)
   if(r.spawn<=0&&r.enemies.length<88){
    this.spawn()
-   r.spawn=(r.boss?1.5:1)*(.6-r.z*.065)/(1+r.elapsed*.033)
+   r.spawn=(r.contract?.trek&&!r.boss ? .51 : 1)*(r.boss?1.5:1)*(.6-r.z*.065)/(1+r.elapsed*.033)
   }
   this.shoot(dt,input);this.enemies(dt);this.collect(dt)
+  ops.objectives(this,dt)
   r.relayCD-=dt
   if(this.s.plant>=3&&this.s.relay&&r.relayCD<=0&&r.cargo.length>=dispatch.capacity(this)){
    const n=Math.ceil(r.cargo.length/2)
@@ -467,7 +496,8 @@ class Game{
   const flawless=r.clear&&r.contract&&!r.wounds?Math.round(r.contract.bonus*.25):0
   const bonus=r.clear?(r.contract?.bonus??Math.round(100*zones[z][2]*(1+s.loop)))+flawless:0
   s.cash+=pay+bonus
-  if(r.clear&&r.contract)s.depth++
+  if(r.contract?.trek)ops.settle(s,r)
+  else if(r.clear&&r.contract)s.depth++
   else if(r.clear){
    if(s.mod<0)s.mod=z
    s.progress[z]=0;s.delivered[z]=0

@@ -93,7 +93,7 @@ const path=require('node:path')
   await click('designs');await shot('research');await click('back')
  }
  await click('mods');await shot('chips');await click('chip5')
- if(process.env.DEEP){
+ if(process.env.DEEP||process.env.TREK){
   await click('plant')
   for(let i=0;i<3;i++)await click('expand')
   await click('policy3');await click('relay');await click('back')
@@ -131,10 +131,50 @@ const path=require('node:path')
   await click('office');assert.equal(await page.locator('[data-do="deep"]').count(),0)
   await click('back')
  }
+ if(process.env.TREK){
+  // 从 36 层结算存档继续。所有配装、自动制造、段间选择均通过按钮完成。
+  await click('assembly');await click('ratio2');await click('recipe4');await click('supply2');await click('back')
+  for(let stage=0;stage<3;stage++){
+   await click('evolve')
+   await click('bundle'+(stage+3))
+   await click('trek')
+   if(stage===1){
+    await click('perk1');await click('back');await page.reload()
+    assert(await run(()=>s.trek===1&&s.buffs[0]===1&&s.recipe===4))
+    await click('trek');await click('depart')
+    await click('return');await click('trek')
+    assert(await run(()=>s.trek===1&&s.buffs[0]===1))
+   }
+   if(stage===2)await click('perk3')
+   await click('depart')
+   const report=await run(()=>{
+    const key=(code,on)=>document.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code}))
+    const board=document.querySelector('#hud'),b=board.getBoundingClientRect()
+    let elapsed=0
+    for(let i=0;i<350&&g.r;i++){
+     const r=g.r,p=r.beacon||r.boss||{x:240+Math.cos(i*.18)*90,y:144+Math.sin(i*.18)*65}
+     key('KeyD',p.x>r.x+7);key('KeyA',p.x<r.x-7)
+     key('KeyS',p.y>r.y+7);key('KeyW',p.y<r.y-7)
+     key('KeyE',true);key('Space',!!r.boss||i%8===0)
+     if(r.boss)board.dispatchEvent(new PointerEvent(i?'pointermove':'pointerdown',{pointerId:1,clientX:b.x+b.width*p.x/480,clientY:b.y+b.height*p.y/270,bubbles:true}))
+     elapsed=r.elapsed;nextFrame()
+    }
+    for(let i=0;i<45;i++)nextFrame()
+    return [s.trek,s.clears,s.packedTotal,s.mastery,Math.round(elapsed*10)/10]
+   })
+   console.log('远征',stage+1,JSON.stringify(report))
+   assert.equal(report[0],(stage+1)%3)
+   if(!stage)assert(report[2]>0)
+   if(stage===2){assert.equal(report[1],1);assert.equal(report[3][4],1);await shot('trekWin')}
+   await click('back')
+  }
+  await click('mods');await click('chip5')
+ }
  await click('options')
  const download=page.waitForEvent('download')
  await click('export')
  const file=await (await download).path()
+ require("../storage")(require("node:fs").readFileSync(file,"utf8"))
  await click('reset');await click('erase');await click('options')
  const dialog=page.waitForEvent('filechooser')
  await click('import');await (await dialog).setFiles(file)
@@ -142,6 +182,7 @@ const path=require('node:path')
  assert(await run(()=>s.mod===5&&s.won&&s.open===5))
  await click('map');await click('loop');await click('again')
  assert(await run(()=>s.loop===1&&s.open===0&&s.stage===0&&s.mod===5&&!s.won))
+ if(process.env.TREK)assert(await run(()=>s.clears===1&&s.mastery[4]===1&&s.recipe===4&&s.packedTotal>0))
  if(process.env.DEEP)assert(await run(()=>s.depth===36&&s.patents[0]>0&&s.auto===4&&s.policy===3))
  await click('go');await run(()=>nextFrame());await click('return');await click('back')
  await click('options');await click('reset');await click('erase')
