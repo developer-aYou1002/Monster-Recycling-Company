@@ -2,9 +2,9 @@
 const builds=(()=>{
  const specs=[
   {name:'脉冲枪',level:0},
-  {name:'熔芯霰炮',skill:'爆破突进',level:2,tool:1,mod:0,passive:'近距扇射',action:'突进增伤 1.4 秒，贴脸双爆，命中三只冷却减半',link:'突进令锯盘立即就绪',core:'落点命中恢复 1 耐久',color:'#ff9257'},
-  {name:'极光轨炮',skill:'蓄力贯穿',level:2,tool:2,mod:1,passive:'远程穿透',action:'按住 E 蓄力，松开贯穿，后排每层增伤 35%',link:'命中后追加一次雷击',core:'贯穿两只返还一半冷却',color:'#60eaff'},
-  {name:'霜环投射器',skill:'极寒陷阱',level:3,tool:0,mod:2,passive:'冰弹溅射减速',action:'在瞄准点布下冰场，减速后周期碎冰破甲',link:'弹跳胶弹使冰场扩至 68',core:'冰场持续吸取掉落',color:'#9cbcff'},
+  {name:'熔芯霰炮',skill:'爆破突进',level:2,tool:1,mod:0,passive:'近距扇射',action:'突进增伤 1.4 秒，贴脸双爆，命中三只冷却减半',link:'突进令锯盘立即就绪',core:'落点命中恢复 1 耐久并超载 0.75 秒',color:'#ff9257'},
+  {name:'极光轨炮',skill:'蓄力贯穿',level:2,tool:2,mod:1,passive:'百步外增伤 34%',action:'按住 E 蓄力，松开贯穿，后排每层增伤 35%',link:'命中后追加一次雷击',core:'贯穿两只返还一半冷却',color:'#60eaff'},
+  {name:'霜环投射器',skill:'极寒陷阱',level:3,tool:0,mod:2,passive:'冰冻增伤 25%',action:'在瞄准点布下冰场，减速后周期碎冰破甲',link:'弹跳胶弹使冰场扩至 68',core:'冰场持续吸取掉落',color:'#9cbcff'},
   {name:'绯刃切割机',skill:'公转刃阵',level:4,tool:1,mod:3,passive:'双向回旋刃',action:'贴敌绕行，环刃切割并拦截碰到的敌弹',link:'环刃额外增加两片',core:'拦下敌弹续超载 0.25 秒',color:'#ff83ab'},
   {name:'伏特工程炮',skill:'架设电塔',level:5,tool:2,mod:4,passive:'连锁放电',action:'瞄准架塔，间歇电击附近目标，站近加速',link:'电塔额外跳跃两次',core:'电塔首次开火补一发本区弹',color:'#ffe37b'}
  ]
@@ -13,9 +13,9 @@ const builds=(()=>{
  const aim=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)
  function kit(s,r){
   const spec=specs[s.branch]
-  return {master:!!s.mastery[s.branch-1],link:!!(r.evo&&r.tool.rank&&r.tool.id===spec.tool),core:!!(r.evo&&s.mod===spec.mod),nodes:[],blades:[],sparks:[],blocked:0}
+  return {mix:r.tool.rank&&r.evo?mixes.findIndex(m=>m.tool===r.tool.id&&m.mod===s.mod):-1,master:!!s.mastery[s.branch-1],link:!!(r.evo&&r.tool.rank&&r.tool.id===spec.tool),core:!!(r.evo&&s.mod===spec.mod),nodes:[],blades:[],sparks:[],blocked:0}
  }
- function arc(g,from,count,power,range,first){
+ function arc(g,from,count,power,range,first,breakAll=false){
   const r=g.r,seen=new Set()
   for(let j=0;j<count;j++){
    let to=first,limit=range
@@ -27,7 +27,7 @@ const builds=(()=>{
    if(!to)break
    first=null;seen.add(to)
    r.kit.sparks.push({x:from.x,y:from.y,tx:to.x,ty:to.y,life:.16})
-   g.damage(to,power,aim(from,to),j===0)
+   g.damage(to,power,aim(from,to),j===0||breakAll)
    from=to
   }
  }
@@ -35,7 +35,7 @@ const builds=(()=>{
   for(const e of g.r.enemies){
    if(e.dead||dist(p,e)>rad+e.size)continue
    const frozen=e.slow>0
-   e.slow=Math.max(.96,e.slow)
+   e.slow=Math.max(.96,e.slow);e.frozenUntil=g.r.elapsed+.96
    g.damage(e,power*(crack&&frozen?2:1),aim(p,e),crack&&frozen)
   }
  }
@@ -88,7 +88,7 @@ const builds=(()=>{
      }
      for(const h of r.hazards)if(h.life>0&&dist(blade,h)<11){
       h.life=0;k.blocked++
-      if(k.core)r.burst=Math.min(7,Math.max(0,r.burst)+.25)
+      if(k.core&&r.burst<7)r.burst=Math.min(7,Math.max(0,r.burst)+.25)
      }
     }
     r.hazards=r.hazards.filter(h=>h.life>0)
@@ -97,7 +97,7 @@ const builds=(()=>{
      frost(g,p,p.radius,dmg*(1.4+r.evo*.5),true);p.pulse+=.45
      if(k.core)r.magnet=Math.max(r.magnet,.5)
     }else{
-     arc(g,p,2+(k.link?2:0),dmg*(1.6+r.evo*.6)*(dist(p,r)<58?1:.65),p.radius)
+     arc(g,p,2+(k.link?2:0),dmg*(1.6+r.evo*.6)*(dist(p,r)<58?1.25:.65),p.radius)
      p.pulse+=(k.master||dist(p,r)<58)?.29:.65
      if(p.first&&k.core){r.free++;r.freeId=r.z}
     }
@@ -106,6 +106,25 @@ const builds=(()=>{
   }
   k.nodes=k.nodes.filter(p=>p.left>0)
  }
- return {mastery,specs,kit,cast,passive,step,frost,arc}
+ const mixes=[
+  {tool:0,mod:3,name:'余烬',desc:'超载时施放技能续时 1 秒'},
+  {tool:1,mod:1,name:'回声刃',desc:'施放技能令锯盘就绪并返还 20% 冷却'},
+  {tool:2,mod:2,name:'电磁牵引',desc:'施放技能全场吸附 2 秒并刷新线圈'},
+  {tool:0,mod:0,name:'再生',desc:'每两次技能修复 2 点耐久'},
+  {tool:1,mod:4,name:'切屑回收',desc:'每两次技能补充 2 发本区弹'},
+  {tool:2,mod:5,name:'裂变',desc:'施放技能向附近最多 6 个目标放电破甲'}
+ ]
+ function combo(g){
+  const r=g.r
+  switch(r.kit.mix){
+   case 0:if(r.burst>0&&r.burst<8)r.burst=Math.min(8,r.burst+1);break
+   case 1:r.tool.cd=0;r.skillCD*=.8;break
+   case 2:r.magnet=Math.max(r.magnet,2);r.tool.cd=0;break
+   case 3:if(!(r.casts%2))r.hp=Math.min(r.maxHP,r.hp+2);break
+   case 4:if(!(r.casts%2)){r.free+=2;r.freeId=r.z}break
+   case 5:arc(g,r,6,g.stat(0)*6,132,null,true);break
+  }
+ }
+ return {mixes,combo,mastery,specs,kit,cast,passive,step,frost,arc}
 })()
 if(typeof module!=='undefined')module.exports=builds

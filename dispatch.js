@@ -36,8 +36,8 @@ function dock(g,kind){
   r.shipped+=r.cargo.length
   r.cargo.forEach((id,i)=>{r.manifest[id]+=r.packed[i]||1})
   r.cargo.length=0;r.packed.length=0
-  r.hp=Math.min(g.stat(3),r.hp+2)
-  r.magnet=5
+  r.hp=Math.min(r.maxHP,r.hp+2)
+  r.magnet=Math.max(r.magnet,5)
  }else{
   r.free+=8;r.freeId=r.z;r.burst=Math.max(r.burst,4)
  }

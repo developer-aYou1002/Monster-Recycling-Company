@@ -20,6 +20,11 @@ function validated(raw){
   model[field]=n
  }
  const {branch,recipe,supply,items,parts,billet,ratio,feed,trek,buffs,clears,record}=model
+ const {events,risk,packMode,keep,crates,batches}=model
+ const seen=events.filter(Boolean)
+ if(events.some((v,j)=>v>=extra.events.length||j>trek&&v)||new Set(seen).size!==seen.length||
+  risk&&!events[trek]||seen.length&&!model.won&&!model.loop)throw Error('事件')
+ if(packMode>2||keep>3||crates>3||crates>batches||model.plant<3&&(packMode||crates||batches))throw Error('联装')
  if(branch>=3&&model.lv[0]<branch)throw Error('分支')
  if(model.mastery.some(n=>n>1)||model.mastery.reduce((a,b)=>a+b,0)>clears)throw Error('专精')
  if(recipe>4||supply>3||items.some(n=>n>6)||parts>3||billet>60||ratio<1||ratio>3||feed>3||

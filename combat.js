@@ -96,7 +96,7 @@ const techniques=(()=>{
     g.damage(e,g.stat(0)*(3+r.evo)*(d<=22+e.size?2:1),Math.atan2(e.y-r.y,e.x-r.x),true);hits++
    }
    if(r.kit.link)r.tool.cd=0
-   if(r.kit.core&&hits)r.hp=Math.max(r.hp,Math.min(g.stat(3),r.hp+1))
+   if(r.kit.core&&hits){r.burst=Math.max(r.burst,.75);r.hp=Math.max(r.hp,Math.min(r.maxHP,r.hp+1))}
    r.skillCD=hits>=3?1.6:3.2
    r.magnet=Math.max(r.magnet,.48)
    g.fx('dash',r,hits)

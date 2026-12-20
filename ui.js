@@ -99,7 +99,7 @@ function cards(){
   return btn('buy'+i,'<span class="icon" style="--ink:'+pigment(i%6)+'">'+icons[i]+'</span><div><b>'+name+'</b> <i>Lv.'+l+'</i><small>'+desc+' '+g.stat(i)+next+'</small></div><span class="price" id="price'+i+'"></span>','row')
  }).join('')
  const label=s.branch?(s.mastery[s.branch-1]?'★ ':'')+branches[s.branch]+' '+g.evolution()+' 阶':'主炮进化'
- $('#detail').innerHTML=(tab===0?'主炮 Lv.2 至 5 开放五种分支，Lv.5 / 9 升阶。按 E 施放技能。':tab===2?'扩建副线可自动分流、备弹。建成物流塔后可在战斗中自动卸货。':hints[tab])+'<div class="choices">'+btn('evolve',label,'evolve')+btn('plant','扩建 · '+s.plant+'/3')+btn('mods',s.mod<0?'核心改装':mods[s.mod][0])+'</div>'
+ $('#detail').innerHTML=(tab===0?'主炮 Lv.2 至 5 开放五种分支，Lv.5 / 9 升阶。'+(pad.enabled?'点技能键施放。':'按 E 施放技能。'):tab===2?'扩建副线可自动分流、备弹。建成物流塔后可在战斗中自动卸货。':hints[tab])+'<div class="choices">'+btn('evolve',label,'evolve')+btn('plant','扩建 · '+s.plant+'/3')+btn('mods',s.mod<0?'核心改装':mods[s.mod][0])+'</div>'
  economy()
 }
 function economy(){
@@ -127,6 +127,7 @@ function base(){
 }
 function show(title,content,actions){
  $('#notice').hidden=true
+ if(pad.enabled)content=content.replaceAll('WASD 或方向键移动','左摇杆移动').replaceAll('按住左键','按住战场').replaceAll('按 Q','点换弹').replaceAll('右键或空格','按住回收弹').replaceAll('按 Esc','点 Ⅱ').replaceAll('移动 WASD　·　左键瞄准　·　空格发射回收弹','左摇杆移动，按住战场瞄准，右手按住回收弹连发').replaceAll('按 E 使用分支技能，左键瞄准。轨炮按住 E','点技能施放。轨炮按住技能').replaceAll('按 E ','点技能键')
  modal.innerHTML='<div class="box"><h2>'+title+'</h2>'+content+'<div class="line">'+actions+'</div></div>'
  modal.hidden=false
 }
@@ -158,7 +159,7 @@ function map(){
 }
 const keys=new Set()
 let aim=null,right=false,queuedSkill=false
-function release(){queuedSkill=false;keys.clear();aim=null;right=false}
+function release(){pad.reset();queuedSkill=false;keys.clear();aim=null;right=false}
 function start(deep=false){
  frame=0
  release();clearFx();particles.length=0;noticeTime=0;s.help=true;if(!g.start(deep))return;save()
@@ -166,12 +167,13 @@ function start(deep=false){
  if(deep==='trek'&&!g.r.boss)toast(g.r.beacon?'护运 · 依次进入绿色货箱圈，停留 0.65 秒':'清场 · 限时击倒 '+g.r.contract.goal+' 只怪物',2)
  if(!deep)toast(districts[s.stage].join(' · ')+(s.stage?'　金甲怪用回收弹破甲 ×3':''),3.5)
  hud.innerHTML='<div class="bar"><div id="health"></div><div id="goal"></div><div id="heat"></div><div id="toolHUD"></div><em id="timer"></em>'+btn('pause','Ⅱ')+'</div><div id="boss"></div><div class="bar bottom"><div id="bag"></div><div id="ammo"></div><div id="stats"></div>'+btn('return','返厂')+'</div>'
- updateHud()
+ pad.render();updateHud()
 }
 function updateHud(){
  const r=g.r,q=zones[r.z],id=r.free?r.freeId:r.cargo.at(-1)
  const meter=(a,b)=>'<meter min="0" max="'+b+'" value="'+a+'"></meter>'
- const maxHP=g.stat(3)+(r.boosts.includes(2)?5:0)
+ pad.update(r)
+ const maxHP=r.maxHP
  $('#health').innerHTML='耐久 '+r.hp+' / '+maxHP+meter(r.hp,maxHP)
  $('#goal').innerHTML=r.boss?(r.boss.guard>0?'护盾中 · ':r.boss.lockAngle!=null&&!(r.boss.counterCD>0)?'可截击 · ':r.boss.rage?'暴走 · ':'')+q[1]+meter(r.boss.hp,r.boss.max):'击倒 '+Math.min(r.quota,s.progress[r.z]+r.kills)+' / '+r.quota+'<br>'+types[r.z][0]+' '+Math.min(orders[r.z],s.delivered[r.z]+r.local)+' / '+orders[r.z]
  if(r.contract?.trek&&!r.boss){
@@ -187,6 +189,11 @@ function updateHud(){
  $('#bag').style.color=r.cargo.length===capacity(g)?gold:''
  $('#bag').innerHTML='货舱 '+r.cargo.length+' / '+capacity(g)+(r.cargo.length===capacity(g)?' · 满':'')+meter(r.cargo.length,capacity(g))
  $('#ammo').innerHTML=id==null?'靠近残骸吸取':'<em>'+types[id][0]+(r.free?' 免费×'+r.free:r.packed.at(-1)===3?' ×3':'')+' · '+types[id][1]+'</em>　右键 / 空格'+(r.free?'':'　Q 切换')
+ if(pad.enabled){
+  $('#ammo').textContent=id==null?'吸取残骸':types[id][0]+' · '+types[id][1]
+  $('#toolHUD').textContent=r.evo?builds.specs[s.branch].skill:'轻触瞄准'
+ }
+ if(r.event===5)$('#ammo').textContent='电路过载 · 禁用回收弹'
  $('#stats').textContent=routeHint()
  hud.classList.toggle('hot',r.burst>0)
  $('#goal').classList.toggle('elite',!!r.boss)
@@ -247,6 +254,18 @@ function act(a){
   if(!canBuild(id))return toast('主炮、副武器或核心尚未解锁')
   s.branch=id;s.tool=w.tool;s.mod=w.mod;base();toast('已装配 '+w.name+' · 双联动',1.3);return
  }
+ if(a==='mixes')return mixPanel()
+ if(a.startsWith('hybrid')){
+  const m=builds.mixes[+a.slice(6)]
+  if(!available(m))return
+  s.tool=m.tool;s.mod=m.mod;save();mixPanel();return
+ }
+ if(a==='packing')return packingPanel()
+ if(a.startsWith('packMode')||a.startsWith('keep')){
+  if(s.plant<3)return
+  s[a.slice(0,-1)]=+a.at(-1);save();packingPanel();return
+ }
+ if(a==='risk'){s.risk=!s.risk;save();trekPanel();return}
  if(a.startsWith('recipe')&&s.plant>=2){s.recipe=+a.slice(6);g.machineTime=0;save();assemblyPanel();return}
  if(a.startsWith('supply')&&s.plant>=2){s.supply=+a.slice(6);save();assemblyPanel();return}
  if(a.startsWith('ratio')&&s.plant>=2){s.ratio=+a.slice(5);save();assemblyPanel();return}
@@ -315,15 +334,18 @@ document.onkeydown=e=>{
   else if(!modal.hidden)base()
  }
  if(!g.r||!modal.hidden)return
- if(!e.repeat&&e.code==='KeyQ'&&!g.r.free){
-  const bag=g.r.cargo,id=bag.at(-1),idx=bag.findIndex(i=>i!==id)
-  if(idx>=0){bag.push(...bag.splice(0,idx+1));g.r.packed.push(...g.r.packed.splice(0,idx+1))}
-  updateHud()
- }
+ if(!e.repeat&&e.code==='KeyQ')cycleAmmo()
  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
  if(e.code==='KeyE'&&!e.repeat)queuedSkill=true
  if(e.code==='Space'&&!e.repeat){g.r.manual=!!aim;g.special()}
  keys.add(e.code)
+}
+function cycleAmmo(){
+ if(!g.r.free){
+  const bag=g.r.cargo,id=bag.at(-1),idx=bag.findIndex(i=>i!==id)
+  if(idx>=0){bag.push(...bag.splice(0,idx+1));g.r.packed.push(...g.r.packed.splice(0,idx+1))}
+  updateHud()
+ }
 }
 document.onkeyup=e=>keys.delete(e.code)
 function pointer(e){
@@ -332,18 +354,25 @@ function pointer(e){
 }
 hud.oncontextmenu=e=>e.preventDefault()
 hud.onpointerdown=e=>{
+ if(e.pointerType==='touch')return pad.down(e)
  if(e.target.closest('button'))return
  hud.setPointerCapture(e.pointerId);aim=pointer(e);right=e.button===2
  if(right&&g.r){g.r.manual=true;g.r.aim=angle(g.r,aim);g.special()}
 }
-hud.onpointermove=e=>{if(aim)aim=pointer(e)}
-hud.onpointerup=hud.onpointercancel=()=>{aim=null;right=false}
+hud.onpointermove=e=>{if(e.pointerType==='touch')return pad.move(e);if(aim)aim=pointer(e)}
+hud.onpointerup=hud.onpointercancel=e=>{if(e.pointerType==='touch')return pad.up(e);aim=null;right=false}
+hud.onlostpointercapture=pad.up
 window.onblur=()=>{if(g.r&&modal.hidden)pause();save()}
 window.onpagehide=save
+if(pad.enabled){
+ matchMedia('(orientation: portrait)').addEventListener('change',()=>{if(g.r&&modal.hidden&&!finale)pause()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&g.r&&modal.hidden&&!finale)pause()})
+}
 function input(){
  const down=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b))
- const skill=queuedSkill||keys.has('KeyE');queuedSkill=false
- return {x:down('D','Right')-down('A','Left'),y:down('S','Down')-down('W','Up'),aim,skill,alt:right||keys.has('Space')}
+ const touch=pad.read()
+ const skill=touch.skill||queuedSkill||keys.has('KeyE');queuedSkill=false
+ return {x:touch.x||down('D','Right')-down('A','Left'),y:touch.y||down('S','Down')-down('W','Up'),aim,skill,alt:touch.alt||right||keys.has('Space')}
 }
 function loop(now){
  const dt=Math.min(.1,(now-stamp)/1000);stamp=now
@@ -381,6 +410,7 @@ function loop(now){
    if(running)belt+=dt*Math.min(4,g.stat(9))
    if(shipments.some(b=>!b.pack&&!b.lane&&clock-b.at<.94))beltOut+=dt*2.83
    if(frame%2===0){sky(clock,s.stage);machine()}
+   if(frame%6===0&&!modal.hidden&&$('#packing'))packStatus()
    if(frame%3===0&&!modal.hidden&&$('#assemblyState'))assemblyStatus()
    if(sale||prior!==s.reserve){economy();ledger();plantStatus();officeStatus()}
   }
@@ -420,7 +450,9 @@ function routeHint(){
  const r=g.r
  if(r.pointBlank>r.elapsed)return '爆破增伤 '+(r.pointBlank-r.elapsed).toFixed(1)+'s'
  if(r.beacon)return '护运 · 进入绿圈停留 '+Math.max(0,.65-r.hold).toFixed(1)+' 秒'
- if(r.item&&r.elapsed<2.2)return '已携带 '+systems.supplies[r.item]
+ if(r.item&&r.elapsed<2.2)return '已携带 '+(r.item===4?'联装箱':systems.supplies[r.item])
+ if(r.event)return '⚡ '+systems.events[r.event][0]
+ if(r.kit.mix>=0)return '◆ '+builds.mixes[r.kit.mix].name+' · '+r.kills+' 击倒'
  if(r.kit.blocked)return '拦截 '+r.kit.blocked+' 发 · '+r.kills+' 击倒'
  if(sceneFx.clear>0&&sceneFx.streak>=3)return '连消 × '+sceneFx.streak+'　·　'+r.kills+' 击倒'
  if(r.pads.length){
@@ -498,7 +530,7 @@ function evolvePanel(){
    btn('branch'+i,!unlocked?'Lv.'+w.level:s.branch===i?'已装备':'换主炮',s.branch===i?'active':'')+
    '<button data-do="bundle'+i+'" '+(canBuild(i)?'':'disabled')+'>整套装配</button></div></div>'
  }).join('')
- show('武器流派 · '+branches[s.branch],'<div id="loadouts">'+rows+'</div><small>◆ 已匹配装备。换主炮保留副武器和核心，整套装配同时切换三件。Lv.5 / 9 升阶。</small>',btn('branch0','装回脉冲枪')+btn('designs','副武器')+btn('mods','核心')+btn('back','返回','primary'))
+ show('武器流派 · '+branches[s.branch],'<div id="loadouts">'+rows+'</div><small>◆ 已匹配装备。换主炮保留副武器和核心，整套装配同时切换三件。Lv.5 / 9 升阶。</small>',btn('mixes','混搭工坊','primary')+btn('branch0','脉冲枪')+btn('designs','副武器')+btn('mods','核心')+btn('back','返回','primary'))
 }
 function assemblyPanel(){
  if(s.plant<2)return show('自动装配线','<p>建成双速机组后可将主线部分原料分给装配线。12 份原料加工为 3 个零件，再自动合成一件出勤补给。</p>',btn('plant','前往扩建','primary')+btn('back','返回'))
@@ -506,7 +538,7 @@ function assemblyPanel(){
  show('自动装配线 · 出勤补给','<canvas id="assemblyArt" width="448" height="46"></canvas><div id="assemblyState"></div><b>主线分流比例</b>'+options('ratio',['25%','50%','75%'],s.ratio,1)+
   '<b>自动制造</b>'+options('recipe',['暂停',...systems.supplies.slice(1),'轮产'],s.recipe)+
   '<b>出勤自动携带一件</b>'+options('supply',systems.supplies,s.supply)+
-  '<p>胶囊在半血时修复至多 4 点。电芯使主动技能冷却缩短 25%。燃料开场超载 5 秒。轮产优先补最少的一类。每类存 6 件，满仓恢复销售。</p>',btn('plant','副线策略')+btn('back','返回','primary'))
+  '<p>胶囊在半血时修复至多 4 点。电芯使主动技能冷却缩短 25%。燃料开场超载 5 秒。轮产优先补最少的一类。每类存 6 件，满仓恢复销售。</p>',btn('packing','联装线 × '+s.crates)+btn('plant','副线策略')+btn('back','返回','primary'))
  assemblyStatus()
 }
 function assemblyStatus(){
@@ -515,13 +547,38 @@ function assemblyStatus(){
  $('#assemblyState').innerHTML='<div class="assembly"><b>原料<br>'+s.billet+' / 60</b>→<b>零件<br>'+s.parts+' / 3</b>→<b>'+state+'<br>累计 '+num(s.packedTotal)+'</b></div><small>4 份原料 → 1 个零件　·　3 个零件 → 1 件补给</small><div class="line">'+s.items.map((n,i)=>'<strong>'+systems.supplies[i+1]+' × '+n+'</strong>').join('')+'</div>'
 }
 function trekPanel(){
+ systems.draw(s);save()
  const c=systems.trek(s)
  if(!c)return show('轮换远征','<p>通关六区后开启。每轮依次清场、护送三批货物、挑战首领。每段结算保留收益，段间可换装和选择强化。</p>',btn('back','返回'))
+ const [name,desc]=systems.events[s.events[s.trek]]
+ const incident='<div class="incident"><div><b>⚡ '+name+'</b><small>'+desc+'</small></div>'+btn('risk',s.risk?'已接单 · 取消':'接受挑战',s.risk?'active':'')+'</div>'
  const pick=s.trek&&!s.buffs[s.trek-1]
  const goals=['','击倒 '+c.goal+' 只怪物','依次进入三处绿圈，每处停留 0.65 秒','击败'+zones[c.z][1]]
  const route=[1,2,3].map(i=>'<div class="leg '+(i===c.leg?'current':'')+'">0'+i+'　'+systems.names[i]+'<br>'+zones[(s.clears+i+2)%6][0]+'</div>').join('')
  const perks=systems.perks.slice(1).map((name,i)=>'<button data-do="perk'+(i+1)+'" '+(pick&&!s.buffs.includes(i+1)?'':'disabled')+' class="'+(s.buffs.includes(i+1)?'active':'')+'">'+name+'</button>').join('')
  const stars=s.mastery.reduce((a,b)=>a+b,0)
  const info='<p><em>武器专精 '+stars+'/5</em>　'+(s.branch?(s.mastery[s.branch-1]?'已获':'斩首通关解锁')+' · '+builds.mastery[s.branch]:'装配进化武器后完成斩首可解锁专精')+'</p>'
- show('轮换远征 · 第 '+(s.clears+1)+' 轮','<div class="choices">'+route+'</div><div class="contract"><b>'+goals[c.leg]+'　·　'+c.time+' 秒　·　'+money(c.bonus)+'</b><small>强度 '+c.tier+' / 24　·　斩首纪录 '+(s.record?(s.record/1000).toFixed(2)+' 秒':'暂无')+'</small></div><p>'+(pick?'选择一项本轮强化，选定后不可更换。':'完成前两段各选一次强化，整轮结束后重置。')+'</p><div class="choices perks">'+perks+'</div><p>'+branches[s.branch]+'　·　'+toolLabel()+'　·　'+(s.supply?systems.supplies[s.supply]+' × '+s.items[s.supply-1]:'无补给')+'</p>'+info+'<small>撤回保留已完成的路段。每轮轮换区域，强度随通关轮数和深层合约层数提升。</small>',btn('back','返回')+btn('evolve','调整流派')+btn('assembly','装配')+(pick?'':btn('depart','出发 ▶','primary')))
+ show('轮换远征 · 第 '+(s.clears+1)+' 轮','<div class="choices">'+route+'</div>'+incident+'<div class="contract"><b>'+goals[c.leg]+'　·　'+c.time+' 秒　·　'+money(c.bonus)+'</b><small>强度 '+c.tier+' / 24　·　斩首纪录 '+(s.record?(s.record/1000).toFixed(2)+' 秒':'暂无')+'</small></div><p>'+(pick?'选择一项本轮强化，选定后不可更换。':'完成前两段各选一次强化，整轮结束后重置。')+'</p><div class="choices perks">'+perks+'</div><p>'+branches[s.branch]+'　·　'+toolLabel()+'　·　'+(s.packMode&&s.crates?'联装箱 × '+s.crates:s.supply?systems.supplies[s.supply]+' × '+s.items[s.supply-1]:'无补给')+'</p>'+info+'<small>撤回保留已完成的路段。每轮轮换区域，强度随通关轮数和深层合约层数提升。</small>',btn('back','返回')+btn('evolve','调整流派')+btn('assembly','装配')+(pick?'':btn('depart','出发 ▶','primary')))
+}
+
+function available(m){
+ return s.branch&&research(s,m.tool)&&(s.won||s.loop||s.open>m.mod)
+}
+function mixPanel(){
+ const rows=builds.mixes.map((m,i)=>{
+  const active=s.tool===m.tool&&s.mod===m.mod&&available(m)
+  return '<button class="hybrid '+(active?'selected':'')+'" data-do="hybrid'+i+'" '+(available(m)?'':'disabled')+'><b>'+m.name+'</b>　'+blueprints[m.tool].name+' × '+mods[m.mod][0]+'<small>'+m.desc+'</small></button>'
+ }).join('')
+ show('混搭工坊 · '+branches[s.branch],'<p>保留进化主炮，同时更换副武器和核心。解锁两件装备即可使用，匹配主炮的联动仍生效。</p>'+rows,btn('evolve','查看主炮')+btn('back','返回车间','primary'))
+}
+function packingPanel(){
+ if(s.plant<3)return show('联装线','<p>建成物流塔后可将三种补给合装，出勤同时获得修复、冷却和超载。</p>',btn('assembly','返回')+btn('plant','前往扩建','primary'))
+ const options=(field,list)=>'<div class="choices">'+list.map((n,i)=>btn(field+i,n,s[field]===i?'active':'')).join('')+'</div>'
+ show('物流塔 · 联装线','<div id="packing"></div><b>自动合装与发货</b>'+options('packMode',['停机','仅远征携带','每班携带'])+'<b>各留多少件散装补给</b>'+options('keep',['不留','1 件','2 件','3 件'])+'<p>每种消耗 1 件，自动合成一箱。出勤优先使用联装箱，同时获得三种效果。缺箱时按装配页设置携带单件。建议搭配轮产。</p>',btn('assembly','调整配方')+btn('back','返回车间','primary'))
+ packStatus()
+}
+function packStatus(){
+ const missing=s.items.findIndex(n=>n<=s.keep)
+ const status=!s.packMode?'停机':s.crates===3?'仓满待发':missing<0?'合装中':'等待'+systems.supplies[missing+1]
+ $('#packing').innerHTML='<div class="assembly">'+s.items.map((n,i)=>'<b>'+systems.supplies[i+1]+'<br>'+n+' / 6</b>').join('')+' → <em>联装箱<br>'+s.crates+' / 3</em></div><p>'+status+'　·　累计 '+s.batches+' 箱　·　'+(s.recipe===4?'轮产中':'未开轮产')+'</p>'
 }

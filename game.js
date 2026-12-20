@@ -95,13 +95,13 @@ class Game{
  }
  stat(i,level=this.s.lv[i]){
   const m=this.s.mod,n=upgrades[i][4](level)
-  if(i===0)return +(n*(m===5?1.5:1)*1.095**this.s.patents[0]).toFixed(2)
+  if(i===0)return +(n*(m===5?1.2:1)*1.095**this.s.patents[0]).toFixed(2)
   if(i===8)return n+15*this.s.patents[1]
   if(i===9)return Math.round(n*(1+this.s.patents[2]*.16))
   if(m===0&&i===3)return n+3
   if(m===2&&i===4)return n+18
   if(m===2&&i===5)return Math.round(n*1.6)
-  if(m===4&&i===7)return n*2
+  if(m===4&&i===7)return +(n*1.45).toFixed(2)
   if(m===4&&i===11)return n+25
   return +n.toFixed(2)
  }
@@ -217,8 +217,8 @@ class Game{
   const r=this.r
   if(r.clear||r.hurt>0)return
   r.wounds++;r.hp--
-  if(r.item===1&&!r.repair&&r.hp<=this.stat(3)/2){
-   r.hp+=Math.min(4,this.stat(3)-r.hp);r.repair=true;this.fx('repair',r)
+  if((r.item===1||r.item===4)&&!r.repair&&r.hp<=r.maxHP/2){
+   r.hp+=Math.min(4,r.maxHP-r.hp);r.repair=true;this.fx('repair',r)
   }
   r.hitTime=.12;r.hurt=this.s.mod===0?1.8:1.1;this.fx('hurt',r)
  }
@@ -229,6 +229,9 @@ class Game{
    e.armor=false;e.compressed=true;r.armored++
    this.fx('break',e)
   }
+  if(this.s.branch===3&&e.frozenUntil>r.elapsed)n*=1.25
+  if(this.s.branch===2&&distance(e,r)>100)n*=1.34
+  if(r.event===6)n*=1.25
   if(r.boosts.includes(1))n*=1.3
   n*=tactics.armor(this,e,a,special)
   e.hp-=n*(e.armor?.22:1);e.flash=.07
@@ -262,7 +265,7 @@ class Game{
  }
  special(){
   const r=this.r
-  if((!r.cargo.length&&!r.free)||r.alt>0)return
+  if(r.event===5||(!r.cargo.length&&!r.free)||r.alt>0)return
   const id=r.free?r.freeId:r.cargo.at(-1),n=this.stat(0)*this.stat(7)*5
   if(r.free)r.free--
   else if(Math.random()*100>=this.stat(11)){
@@ -328,7 +331,8 @@ class Game{
    if(input.skill&&!r.skillCD)weapons.cast(this,input)
    weapons.step(this,dt)
   }else tactics.skill(this,input,dt)
-  if(r.item===2&&r.skillCD>0)r.skillCD=Math.max(0,r.skillCD-dt/3)
+  if((r.item===2||r.item===4||r.event===5)&&r.skillCD>0)r.skillCD=Math.max(0,r.skillCD-dt*((r.item===2||r.item===4?1/3:0)+(r.event===5?.6:0)))
+  if(r.casts!==priorCasts)weapons.combo(this)
   if(input.alt)this.special()
   // 突进会改变玩家位置；突进、光束和磁暴可能在这一帧清空所有目标。
   if(r.casts!==priorCasts||enemy?.dead){
@@ -338,7 +342,7 @@ class Game{
   }
   if(target&&r.gun<=0){
    const count=this.stat(2)+(r.route===2?2:0)+(r.burst>0?2:0)
-   const dmg=this.stat(0)*(r.pointBlank>r.elapsed?1.55:1)*(r.burst>0&&this.s.mod===3?2:1)
+   const dmg=this.stat(0)*(r.pointBlank>r.elapsed?1.8:1)*(r.burst>0&&this.s.mod===3?2:1)
    for(let j=0;j<count;j++){
     // 对准罐体时，把正中一发改为引爆弹。它只击中选定的罐，其余弹道照常处理。
     const fuse=r.lock&&j===Math.floor(count/2)
@@ -453,7 +457,7 @@ class Game{
   r.walking=!!(input.x||input.y)
   if(r.walking){
    r.stride=(r.stride||0)+dt*12
-   move(r,Math.atan2(input.y,input.x),dt*(r.charge?54:96))
+   move(r,Math.atan2(input.y,input.x),dt*(r.event===4?.8:1)*(r.charge?54:96))
   }
   r.x=clamp(r.x,10,470);r.y=clamp(r.y,43,238)
   if(!r.boss)rules.warningStep(this,dt)
