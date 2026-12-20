@@ -14,7 +14,7 @@ function save(){
  try{localStorage.setItem(key,JSON.stringify(s))}
  catch{if(!failed)toast('浏览器禁止存档，本次进度仅在当前页面保留');failed=true}
 }
-let lastBounce=0,noticeTime=0,audio,lastTone=0,beat=0
+let lastBounce=0,noticeTime=0,audio,beat=0
 function toast(text,seconds=1.6){
  $('#notice').hidden=false;$('#notice').textContent=text;noticeTime=seconds
 }
@@ -23,24 +23,18 @@ function tone(freq,end,dur=.08,vol=.035,wave='square'){
  const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain()
  o.type=wave;o.frequency.value=freq;o.frequency.exponentialRampToValueAtTime(end,t+dur)
  v.gain.value=vol;v.gain.exponentialRampToValueAtTime(.0001,t+dur)
- o.connect(v).connect(audio.destination);o.start();o.stop(t+dur)
+ o.connect(v).connect(mixer());o.start();o.stop(t+dur)
 }
 function eventFx(type,e,d){
- effect(type,e,d)
- if(type==='tank'){tone(170,24,.46,.09,'sawtooth');tone(82,25,.52,.12,'sine')}
+ animateEvent(type,e);effect(type,e,d);combatSound(type)
  if(type==='bounce'&&clock-lastBounce>.09){lastBounce=clock;tone(510,950,.1,.025,'triangle')}
- if(type==='arc')tone(740,70,.17,.02,'sawtooth')
  if(type==='call')toast('进入光圈停留片刻 · 绿站卸货修复，金站弹药超载',2.6)
  if(type==='ship'||type==='supply'){
   const r=g.r
   tone(400,1400,.43)
   toast(r.route<0?(type==='ship'?'转运完成 · 修复耐久，磁吸 5 秒':'超载启动 · 赠送 8 发本区弹药'):routes[r.route].join(' · '),2.6)
  }
- if(type==='fire'&&clock-lastTone>.1){tone(360,80,.055,.018);lastTone=clock}
  if(type==='pick'&&e.id===g.r.z&&g.r.local+s.delivered[e.id]>=orders[e.id]&&g.r.local+s.delivered[e.id]-(e.units||1)<orders[e.id])toast('本区材料已够，留在货舱可完成订单',1.25)
- if(type==='pick')tone(680,1180,.08,.018,'sine')
- if(type==='break')tone(1250,2400,.12,.028,'sine')
- if(type==='alt')tone(180,40,.23,.08,'sawtooth')
  if(type==='hurt')tone(110,22,.25,.07)
  if(type==='burst'){tone(330,1320,.45);toast('超载！双倍射速 · 额外双弹道',1)}
  if(type==='rage'){tone(95,540,.44);toast('首领暴走！护盾持续 1 秒，注意交叉弹幕',1.25)}
@@ -114,7 +108,7 @@ let aim=null,right=false
 function release(){keys.clear();aim=null;right=false}
 function start(){
  frame=0
- release();particles.length=0;noticeTime=0;s.help=true;save();g.start()
+ release();clearFx();particles.length=0;noticeTime=0;s.help=true;save();g.start()
  $('#base').hidden=true;modal.hidden=true;hud.hidden=false
  toast(districts[s.stage].join(' · ')+(s.stage?'　金甲怪用回收弹破甲 ×3':''),3.5)
  hud.innerHTML='<div class="bar"><div id="health"></div><div id="goal"></div><div id="heat"></div><div id="toolHUD"></div><em id="timer"></em>'+btn('pause','Ⅱ')+'</div><div id="boss"></div><div class="bar bottom"><div id="bag"></div><div id="ammo"></div><div id="stats"></div>'+btn('return','返厂')+'</div>'
@@ -133,13 +127,18 @@ function updateHud(){
  $('#bag').innerHTML='货舱 '+r.cargo.length+' / '+capacity(g)+(r.cargo.length===capacity(g)?' · 满':'')+meter(r.cargo.length,capacity(g))
  $('#ammo').innerHTML=id==null?'靠近残骸吸取':'<em>'+types[id][0]+(r.free?' 免费×'+r.free:r.packed.at(-1)===3?' ×3':'')+' · '+types[id][1]+'</em>　右键 / 空格'+(r.free?'':'　Q 切换')
  $('#stats').textContent=routeHint()
+ hud.classList.toggle('hot',r.burst>0)
+ $('#goal').classList.toggle('elite',!!r.boss)
+ $('#timer').classList.toggle('low',r.time<=8)
 }
 function pause(){
  release()
  show('暂停出勤','<p>移动 WASD　·　左键瞄准　·　空格发射回收弹</p><p>首领出现前，第 7、24 秒开放支援站。每次开放 12 秒，站稳 0.38 秒停靠。绿站卸货、修复 2 点、全场吸附 5 秒。金站补给 8 发免费弹并超载 4 秒。</p>'+routes.map(([name,desc],i)=>'<p><strong>'+['绿＋绿','绿＋金','金＋金'][i]+'　'+name+'</strong>　'+desc+'</p>').join(''),btn('return','提前返厂')+btn('resume','继续出勤','primary'))
 }
 function finish(r){
- noticeTime=0;$('#notice').hidden=true;release();save();base();report(r);tone(370,740,.38)
+ noticeTime=0;$('#notice').hidden=true;release();save()
+ if(r.clear&&!s.calm){finalBlow(r);return}
+ base();report(r);tone(370,740,.38)
 }
 function linePanel(){
  show('生产明细 · 自动加工','<p>每秒处理 '+g.stat(9)+' 件原料，按表格顺序加工。出勤时继续运转。</p><div id="ledger"></div>',btn('back','返回'))
@@ -239,6 +238,7 @@ function input(){
 }
 function loop(now){
  const dt=Math.min(.1,(now-stamp)/1000);stamp=now
+ if(finale){showFinale(dt);requestAnimationFrame(loop);return}
  if(noticeTime>0)noticeTime-=dt
  if(noticeTime<=0)$('#notice').hidden=true
  if(!g.r||modal.hidden){
@@ -255,15 +255,18 @@ function loop(now){
   }
   if(autosave>3){autosave=0;save()}
   if(g.r){
+   const hadBoss=!!g.r.boss
    music()
-   const count=Math.ceil(dt*60)
+   const hold=Math.min(sceneFx.freeze,dt)
+   sceneFx.freeze-=hold
+   const count=Math.ceil((dt-hold)*60)
    for(let i=0;i<count;i++){
-    const result=g.tick(dt/count,input())
+    const result=g.tick((dt-hold)/count,input())
     if(result){finish(result);break}
    }
-   if(g.r){field(g,clock,dt);if(frame%4===0||g.r.boss&&g.r.boss.cd===1.6)updateHud()}
+   if(g.r){field(g,clock,dt);if(frame%4===0||g.r.boss&&!hadBoss)updateHud()}
   }
-  if(!g.r){
+  if(!g.r&&!finale){
    const running=s.stock.some(Boolean)
    belt+=dt*(running?3:1)
    if(frame%2===0){sky(clock,s.stage);machine(belt,s.stage,running)}
@@ -303,6 +306,7 @@ function breakdown(r){
 }
 function routeHint(){
  const r=g.r
+ if(sceneFx.clear>0&&sceneFx.streak>=3)return '连消 × '+sceneFx.streak+'　·　'+r.kills+' 击倒'
  if(r.pads.length){
   const left=r.stops.length?routes[r.stops[0]][0]:'卸货回血＋吸附'
   const right=r.stops.length?routes[1+r.stops[0]][0]:'武装＋8 发'

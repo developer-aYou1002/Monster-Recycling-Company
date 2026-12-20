@@ -51,6 +51,11 @@ const path=require('node:path')
    if(!seen.has(z))await shot('boss'+z)
    seen.add(z);await step()
   }
+  if(await run(()=>!!finale)){
+   await run(()=>{for(let i=0;i<9;i++)nextFrame()})
+   await shot('core'+(seen.size-1))
+   await run(()=>{for(let i=0;i<8;i++)nextFrame()})
+  }
   const data=await run(()=>[s.stage,s.won,s.kills,s.cash,s.progress[s.stage],s.delivered[s.stage]])
   win=data[1]
   console.log(runs+1,...data)

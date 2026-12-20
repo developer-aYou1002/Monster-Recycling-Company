@@ -75,6 +75,12 @@ function sky(t,z){
 }
 function machine(t,z,busy){
  // 进料口、飞轮和传送带共用时间轴，运行时同步加速。
+ for(const i of [0,1]){
+  const x=168+i*8
+  rect(x,128,33,6,ink);rect(x+1,129,31,3,edge)
+  rect(x,128,6,55,ink);rect(x+1,129,3,52,steel)
+  for(let j=0;j<3;j++)rect(x-1,136+j*16,8,3,'#a9694b')
+ }
  beam(188,116,78,76);beam(198,106,57,12);tape(202,109,49)
  for(let i=0;i<3;i++){
   beam(203+i*17,92,12,16);rect(206+i*17,95,6,10,i===Math.floor(t*3)%3?gold:'#ab5559')
@@ -97,56 +103,36 @@ function machine(t,z,busy){
  for(let i=0;i<22;i++)rect(i*10+t*15%10,182,8,2,'#b4b3c5')
  for(let i=0;i<4;i++){
   const x=(i*57+t*15)%228-14
-  sprite(1+(z+i)%(z+1),x,170,1.25,false,Math.round(Math.sin(t*4+i)))
+  if((z+i)%(z+1)===0){
+   ctx.save();ctx.translate(Math.round(x),169);ctx.scale(1.15,1.15)
+   blob({phase:i},t);ctx.restore()
+  }else sprite(1+(z+i)%(z+1),x,170,1.25,false,Math.round(Math.sin(t*4+i)))
   rect(x-12,172,25,9,'#9f4738');rect(x-12,172,25,2,gold)
   for(let j=0;j<3;j++)rect(x-10+j*8,175,5,4,'#f39637')
  }
- sprite(0,61,182,2,false,Math.floor(Math.sin(t*3)*1.2))
+ ctx.save();ctx.translate(59,178);ctx.scale(1.65,1.65)
+ operator({x:0,y:0,aim:0},t);ctx.restore()
  beam(65,177,28,12);rect(68,180,21,3,aqua);tape(38,201,58)
 }
 const particles=[]
 function effect(type,e,d){
  combatText(type,e,d)
- if(type==='tank')particles.push({x:e.x,y:e.y,wave:true,color:gold,life:.26,tank:true})
  if(type==='bounce')particles.push({x:e.x,y:e.y,d:{x:d.x,y:d.y},color:'#b8ff66',life:.22})
  const color=type==='hurt'?'#ff6177':type==='boom'?pigment(e.kind):type==='break'?gold:type==='kill'?pigment(e.id):aqua
  if(type==='express')particles.push({x:e.x,y:e.y,a:-Math.PI/2,v:65,color:aqua,life:.33,express:true})
  if(type==='arc')particles.push({x:e.x,y:e.y,d:{x:d.x,y:d.y},color,life:.14})
- if(type==='boom')particles.push({x:e.x,y:e.y,wave:true,color,life:.26})
- const count=type==='break'?13:type==='kill'?7:type==='burst'?24:type==='hurt'?9:0
- for(let i=0;i<count;i++)particles.push({x:e.x,y:e.y,color,a:Math.random()*TAU,v:30+Math.random()*60,life:.15+Math.random()*.22})
-}
-function floor(z,t){
- const shade=shadowTint(z)
- rect(0,0,480,270,'#191b30')
- for(let i=0;i<240;i++){
-  const x=i%20*24,y=Math.floor(i/20)*24
-  rect(x,y,23,23,rand(i)>.5?'#26283e':'#24263a')
-  rect(x+2,y+2,1,1,'#434563')
-  if(rand(i+47)>.8)rect(x+7,y+10,7,1,ink)
-  if(i%13===0)rect(x+5,y+2,6,2,shade+'66')
- }
- for(const y of [29,243]){
-  rect(0,y,480,4,shade)
-  for(let x=0;x<480;x+=30)rect(x,y,16,2,pigment(z))
- }
- for(let i=0;i<24;i++)rect(rand(i)*480,242-(rand(i+3)*200+t*9)%209,1,2,shade)
- ctx.fillStyle=shade+'28';ctx.textAlign='center';ctx.font='bold 70px monospace';ctx.fillText('0'+(z+1),240,163)
+ if(type==='burst')for(let i=0;i<15;i++)particles.push({x:e.x,y:e.y,color:gold,a:i*TAU/15,v:84,life:.2})
 }
 function field(g,t,dt){
  const r=g.r
- floor(r.z,t);terrain(r.z);districtArt(r.z,t);
+ ctx.save();updateCamera(g,t,dt)
+ backdrop(r.z,t)
  for(const tank of r.tanks)tankArt(tank,t)
  stations(r,t);warningArt(r)
  ring(r.x,r.y,g.stat(4),r.cargo.length<capacity(g)?'#60ffdc55':'#ffbf4255')
  for(const d of r.drops)crate(d,t)
  for(const e of r.enemies){
-  const k=e.boss?2.85:1.13,f=Math.sin(t*10+e.phase)
-  rect(e.x-e.size,e.y+5,e.size*2,4,'#10112499')
-  if(e.boss)ring(e.x,e.y,e.size+2,'#ff7585')
-  if(e.flash>0)ctx.filter='brightness(240%)'
-  sprite(1+e.id,e.x,e.y+f,k,e.x>r.x,Math.round(1.5*f));ctx.filter='none'
-  if(e.boss)bossArt(e,t)
+  actor(e,r,t)
   if(e.armor){
    rect(e.x-7,e.y-10,15,3,ink);rect(e.x-6,e.y-10,13,2,gold)
    rect(e.x-2,e.y-9,5,3,gold)
@@ -170,10 +156,11 @@ function field(g,t,dt){
  for(let i=0;i<g.stat(10);i++){
   const p=g.drone(i);rect(p.x-4,p.y-3,9,6,steel);rect(p.x-3,p.y-1,7,2,aqua)
  }
+ showImpacts(dt)
  if(r.hurt>0)ring(r.x,r.y,14,r.hitTime>0?'#ff7291':aqua)
- sprite(0,r.x,r.y,1.25,Math.cos(r.aim)<0,Math.round(Math.sin(t*10)))
+ operator(r,t)
  weaponArt(g,t)
- for(const h of r.hazards){disk(h.x,h.y,4,'#f3416b');disk(h.x,h.y,2,'#ffefbf')}
+
  for(let i=particles.length-1;i>=0;i--){
   const p=particles[i];p.life-=dt
   if(p.life<=0){particles.splice(i,1);continue}
@@ -182,7 +169,7 @@ function field(g,t,dt){
    p.y-=dt*23
    ctx.font='bold 9px sans-serif';ctx.textAlign='center'
    const top=Math.max(41,Math.round(p.y))
-   ctx.fillStyle=ink;ctx.fillText(p.label,p.x+1,top+1)
+   ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.strokeText(p.label,p.x,top)
    ctx.fillStyle=p.color;ctx.fillText(p.label,p.x,top)
   }
   else if(p.express){
@@ -192,10 +179,15 @@ function field(g,t,dt){
    const x=(p.x+p.d.x)/2+5,y=(p.y+p.d.y)/2-6
    line(p.x,p.y,x,y,p.color,2);line(x,y,p.d.x,p.d.y,p.color,2)
   }
-  else if(p.wave)ring(p.x,p.y,Math.round((.27-p.life)*(p.tank?276:176)),p.color)
   else{move(p,p.a,p.v*dt);rect(p.x,p.y,2,2,p.color)}
  }
+ // 最后绘制危险弹，避免被掉落数字或爆炸覆盖。
+ for(const h of r.hazards){
+  line(h.x,h.y,h.x-7*Math.cos(h.a),h.y-7*Math.sin(h.a),'#e9235ac0',4)
+  disk(h.x,h.y,5,'#360f2a');disk(h.x,h.y,4,'#f94163');disk(h.x,h.y,2,'#fff6c8')
+ }
  if(r.hitTime>0&&!g.s.calm)rect(0,0,480,270,'#f3485728')
+ ctx.restore()
 }
 function warningArt(r){
  for(const w of r.warnings){
@@ -214,85 +206,6 @@ function warningArt(r){
  }
 }
 // 场地装饰保留低对比度，红色留给敌方攻击和危险预警。
-function districtArt(z,t){
- const shade=shadowTint(z)
- for(const x of [0,465]){
-  for(let y=35;y<244;y+=28){
-   rect(x,y,15,26,'#191932');rect(x+3,y,8,24,shade+'55')
-   rect(x+4,y+3,6,2,pigment(z)+'aa')
-  }
- }
- for(const x of [54,367]){
-  for(const y of [60,183]){
-   if(z===0){
-    rect(x,y,55,27,'#152437');rect(x+2,y+2,51,23,'#1d3740')
-    for(let i=0;i<10;i++)rect(x+4+i*5,y+2,2,23,'#2b4150')
-    for(let i=0;i<4;i++)ring(x+8+i*12,y+11+Math.sin(i+t)*5,2,'#366359')
-   }
-   if(z===1){
-    for(let i=0;i<5;i++){
-     const h=12+Math.round(rand(x+i)*18)
-     for(let j=0;j<h;j++){
-      const w=Math.min(j,6,h+2-j)
-      rect(x+10*i-w,y+26-h+j,w,1,'#45355f')
-      rect(x+10*i,y+26-h+j,w,1,'#312853')
-     }
-    }
-   }
-   if(z===3||z===4){
-    for(let i=0;i<4;i++){
-     const color=z===3?'#9d463e80':'#2a778680'
-     rect(x+10*i,y,7,27,'#151b2c')
-     rect(x+10*i+1,y+5+Math.sin(t*3+i)*4,5,16,color)
-    }
-   }
-  }
- }
- if(z===2)for(const y of [65,180]){
-  for(let i=0;i<480;i+=14)rect(i,y-4,6,36,'#363146')
-  for(const j of [0,23]){
-   rect(0,y+j,480,5,'#19182c');rect(0,y+j,480,2,'#46526b')
-  }
- }
- if(z===4||z===5)for(let i=0;i<3;i++){
-  const rad=52+i*30
-  ring(240,135,rad,shade+'66')
-  for(let j=0;j<8;j++){
-   const a=j*TAU/8+t*(i%2?-.22:.15)
-   rect(238+rad*Math.cos(a),133+rad*Math.sin(a),5,5,shade+'99')
-  }
- }
-}
-function bossArt(e,t){
- const x=e.x,y=e.y,c=pigment(e.id)
- if(e.id===0){
-  rect(x-11,y-23,22,5,gold)
-  for(let i=-1;i<2;i++)rect(x-10+8*i+8,y-28,4,6,gold)
-  rect(x-2,y-23,4,4,'#ff5570')
- }
- if(e.id===1||e.id===5){
-  for(let j=0;j<5;j++){
-   const a=t*1.6+j*TAU/5
-   const dx=x+Math.cos(a)*28,dy=y+Math.sin(a)*26
-   disk(dx,dy,4,ink);disk(dx,dy,3,c);rect(dx-1,dy-1,2,2,'white')
-  }
- }
- if(e.id===2||e.id===4){
-  for(const sign of [-1,1]){
-   const dx=x+sign*21
-   beam(dx-6,y-15,13,27)
-   for(let j=0;j<3;j++)rect(dx-3,y-11+7*j,7,4,c)
-  }
- }
- if(e.id===3){
-  for(let i=-2;i<=2;i++){
-   const h=8+Math.round(Math.sin(t*8+i)*5)
-   rect(x+6*i-2,y-13-h,4,h,'#ff6b32')
-   rect(x+6*i-2,y-13-h,4,3,gold)
-  }
- }
- if(e.rage)ring(x,y,26+Math.sin(t*6)*2,'#ff476d')
-}
 function stations(r,t){
  for(const [i,p] of r.pads.entries()){
   const {x,y}=p,c=i?'#ffbf4b':aqua
@@ -323,36 +236,6 @@ function stations(r,t){
 // 不把首领生命和颜色的下标散落在绘图函数中。
 function pigment(id){return zones[id][5]}
 function shadowTint(id){return zones[id][6]}
-function terrain(z){
- const accent=pigment(z),shade=shadowTint(z)
- const dark=['#122e35','#261d41','#1d2c40','#3a232e','#112e40','#321d39'][z]
- rect(0,31,480,213,dark+'80')
- for(const y of [33,230]){
-  rect(0,y,480,13,ink)
-  rect(0,y+2,480,9,shade+'77')
-  for(let x=0;x<480;x+=32){
-   beam(x,y,6,13)
-   rect(x+7,y+3,22,2,accent+'70')
-   for(let i=0;i<4;i++)rect(x+10+i*5,y+7,3,3,ink)
-   if(!z)for(let j=0;j<6;j++){
-    const h=Math.floor(rand(x+y+j)*10)
-    rect(x+6+j*4,y+9,4,h,'#275245')
-    rect(x+6+j*4,y+9,3,2,'#639257')
-   }
-  }
- }
- for(let i=0;i<20;i++){
-  const x=20+Math.round(rand(i+7)*432),y=49+Math.floor(rand(i+40)*173)
-  if(!z){
-   for(let j=0;j<5;j++){
-    rect(x+j*3,y-j%3,2,2+j%3,'#426253')
-    rect(x+j*3,y-j%3,1,1,'#709960')
-   }
-  }else{
-   rect(x,y,8,1,shade+'99');rect(x-2,y+2,4,1,shade+'88')
-  }
- }
-}
 function tankArt(tank,t){
  const {x,y,cd}=tank
  disk(x,y+6,10,'#111323');rect(x-10,y+4,21,7,ink)
@@ -376,17 +259,7 @@ function crate(d,t){
 }
 function weaponArt(g,t){
  const r=g.r,x=r.x,y=r.y
- const flash=r.gun>1/(g.stat(1)*(r.burst>0?2:1))-.048
- const color=r.burst>0?gold:g.s.lv[0]>=3?'#b8a1ff':aqua
- const len=15+Math.min(6,g.s.lv[0])-(flash?2:0)
- ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.rotate(r.aim)
- rect(3,-4,len-1,9,ink);rect(5,-3,len-3,6,steel)
- rect(6,-3,len-4,2,color);rect(len,-4,4,8,ink);rect(len+1,-3,2,6,color)
- for(let i=0;i<Math.min(g.s.lv[0],4);i++)rect(6+i*3,0,2,3,gold)
- if(flash&&!g.s.calm){
-  rect(len+4,-3,4,6,gold);rect(len+4,-1,9,2,'white')
- }
- ctx.restore()
+ weaponBarrel(g,t)
  if(r.burst>0){
   for(let i=0;i<3;i++){
    const a=t*5+i*TAU/3

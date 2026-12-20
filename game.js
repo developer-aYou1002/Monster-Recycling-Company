@@ -298,7 +298,11 @@ class Game{
   const r=this.r
   for(const k of ['time','gun','alt','hitTime','hurt','burst','spawn','combo','drone','magnet'])r[k]-=dt
   r.elapsed+=dt
-  if(input.x||input.y)move(r,Math.atan2(input.y,input.x),dt*96)
+  r.walking=!!(input.x||input.y)
+  if(r.walking){
+   r.stride=(r.stride||0)+dt*19
+   move(r,Math.atan2(input.y,input.x),dt*96)
+  }
   r.x=clamp(r.x,10,470);r.y=clamp(r.y,43,238)
   rules.warningStep(this,dt)
   dispatch.stationStep(this,dt)

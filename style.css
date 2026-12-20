@@ -89,3 +89,16 @@ strong{color:#70fbdc}
 #factory .line span{font-size:1.18cqw}
 #toolHUD{font-size:1.08cqw;color:#b1fddf}
 #hud:not([hidden]) ~ #notice.lower{top:auto;bottom:6cqw}
+.bar{background:linear-gradient(180deg,#1b2338,#101529);border-bottom:.2cqw solid #37415a}
+.bar.bottom{border-top:.18cqw solid #3f5362;border-bottom:0;background:#101529}
+#health{--color:#71f4b7}
+#heat{--color:#f6b843}
+#goal{border-left:.3cqw solid #b3e8ff;padding-left:.75cqw}
+#goal.elite{border:0}
+#timer{font-size:1.65cqw;font-weight:900;min-width:6cqw;text-align:center}
+#timer.low{color:#ff7996}
+#hud.hot .bar{background:linear-gradient(170deg,#312337,#50302b);border-color:#fdb557}
+#hud.hot #heat{color:#ffda78}
+#hud.hot #ammo{color:#ffedcb}
+#heat meter,#health meter,#bag meter{height:1.55cqw}
+#stats{font-size:1.16cqw}
