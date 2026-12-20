@@ -69,3 +69,5 @@ strong{color:#70fbdc}
 #modlist button{margin:.28cqw 0;height:4.6cqw}
 #modlist button small{font-size:1.08cqw}
 #modlist .active small{color:#48323c}
+#goal meter{--color:#ff6587;width:16cqw}
+#hud:not([hidden]) ~ #notice{bottom:auto;top:6.4cqw;font-size:1.12cqw;padding:.4cqw .8cqw;background:#15162bcc}

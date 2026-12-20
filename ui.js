@@ -1,16 +1,16 @@
 const $=s=>document.querySelector(s),modal=$('#modal'),hud=$('#hud'),key='mrc.save.1'
 const num=n=>n.toLocaleString('en-US'), money=n=>'◈ '+num(n)
-let failed=false
+let failed=false,protectedSave=false
 function read(){
  try{
-  const s=JSON.parse(localStorage.getItem(key))
+  const s=localStorage.getItem(key)
   if(!s)return fresh()
-  if(s.lv.length!==12||!zones[s.stage]||s.stock.length!==6)throw Error()
-  return {...fresh(),...s}
- }catch{failed=true;return fresh()}
+  return validated(s)
+ }catch{failed=true;protectedSave=true;return fresh()}
 }
 const g=new Game(read(),eventFx),s=g.s
 function save(){
+ if(protectedSave)return
  try{localStorage.setItem(key,JSON.stringify(s))}
  catch{if(!failed)toast('浏览器禁止存档，本次进度仅在当前页面保留');failed=true}
 }
@@ -28,7 +28,9 @@ function tone(freq,end,dur=.08,vol=.035,wave='square'){
 function eventFx(type,e,d){
  effect(type,e,d)
  if(type==='fire'&&clock-lastTone>.1){tone(360,80,.055,.018);lastTone=clock}
+ if(type==='pick'&&e.id===g.r.z&&g.r.local+s.delivered[e.id]>=orders[e.id]&&g.r.local+s.delivered[e.id]-(e.units||1)<orders[e.id])toast('本区材料已够，留在货舱可完成订单',1.25)
  if(type==='pick')tone(680,1180,.08,.018,'sine')
+ if(type==='break')tone(1250,2400,.12,.028,'sine')
  if(type==='alt')tone(180,40,.23,.08,'sawtooth')
  if(type==='hurt')tone(110,22,.25,.07)
  if(type==='burst'){tone(330,1320,.45);toast('超载！双倍射速 · 额外双弹道',1)}
@@ -75,14 +77,14 @@ function base(){
  modal.hidden=true;hud.hidden=true;$('#base').hidden=false
  const z=s.stage,q=zones[z],remaining=q[3]-s.progress[z]
  $('#mission').innerHTML='<small>SECTOR　0'+(z+1)+'　/　06　·　第 '+(s.loop+1)+' 周目</small><h1>'+q[0]+'</h1><p>'+'击倒 '+s.progress[z]+'/'+q[3]+'　·　'+types[z][0]+' '+s.delivered[z]+'/'+orders[z]+'<br>'+(!remaining&&s.delivered[z]>=orders[z]?'首领已现身':'完成双目标迎战')+'　'+q[1]+'</p>'
- cards();save()
+ sky(clock,s.stage);machine(belt,s.stage,s.stock.some(Boolean));cards();save()
 }
 function show(title,content,actions){
  modal.innerHTML='<div class="box"><h2>'+title+'</h2>'+content+'<div class="line">'+actions+'</div></div>'
  modal.hidden=false
 }
 function guide(start=false){
- show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。按 Q 轮换材料，右键或空格发射选中材料，留到回厂则能卖钱。</p><p><strong>03　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀和本区材料双目标跨局累计，达标召唤首领。首领血量每局重置。</p><p><strong>04　扩建</strong>　赚到的货款可升级武器、装备和工厂。击败六区首领，清除母巢。按 Esc 暂停。</p>',btn('book','材料图鉴')+btn(start?'launch':'back',start?'开始第一次出勤 ▶':'返回','primary'))
+ show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。按 Q 轮换材料，右键或空格发射选中材料，留到回厂则能卖钱。用回收弹打碎金色护甲，掉落三倍压缩材料。</p><p><strong>03　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀和本区材料双目标跨局累计，达标召唤首领。首领血量每局重置。</p><p><strong>04　扩建</strong>　赚到的货款可升级武器、装备和工厂。击败六区首领，清除母巢。按 Esc 暂停。</p>',btn('book','材料图鉴')+btn(start?'launch':'back',start?'开始第一次出勤 ▶':'返回','primary'))
 }
 function report(r){
  const win=r.clear&&r.z===5
@@ -90,20 +92,21 @@ function report(r){
  const reason=r.clear?'区域净化完成':r.hp<=0?'耐久耗尽 · 安全撤离':r.time<=0?'本班结束':'提前返厂'
  const msg=r.clear?(win?'母巢已关闭。你把最后一枚星核装上了回收车，整座城市的灯再次亮了起来。':'新区域已开放 · '+zones[r.z+1][0]):r.boss?'首领血量重置，材料达标可直接再战。':'还需击倒 '+(r.quota-s.progress[r.z])+' 只，回收 '+(orders[r.z]-s.delivered[r.z])+' 份'+types[r.z][0]+'。'
  show(win?'★ 全区净化 · 第 '+(s.loop+1)+' 周目通关':reason,
- '<p>'+msg+(r.clear?'<br><strong>核心已解锁 · '+mods[r.z][0]+'</strong>　可在车间切换。':'')+'</p><div class="report">击倒 '+r.kills+'　·　最高连击 '+r.peak+'　·　消耗弹药 '+r.spent+'<br>带回 '+r.cargo.length+' 件　'+(detail||'靠近残骸即可回收')+'<br>入库加工 '+r.cargo.length*(r.z+1+s.loop)+' 件原料（区域倍率 ×'+(r.z+1+s.loop)+'）</div><div class="line">出勤报酬 <em>'+money(r.pay)+'</em>首领奖金 <em>'+money(r.bonus)+'</em></div><p>工厂将持续加工库存，销售收入另计。</p>',
+ '<p>'+msg+(r.clear?'<br><strong>核心已解锁 · '+mods[r.z][0]+'</strong>　可在车间切换。':'')+'</p><div class="report">击倒 '+r.kills+'　·　最高连击 '+r.peak+'　·　消耗弹药 '+r.spent+'<br>带回 '+r.cargo.length+' 箱 / '+r.units+' 份　'+(detail||'靠近残骸即可回收')+'<br>入库加工 '+r.units*(r.z+1+s.loop)+' 件原料（区域倍率 ×'+(r.z+1+s.loop)+'）</div><div class="line">出勤报酬 <em>'+money(r.pay)+'</em>首领奖金 <em>'+money(r.bonus)+'</em></div><p>工厂将持续加工库存，销售收入另计。</p>',
  btn('map','区域地图')+btn('back','返回车间升级 ▶','primary'))
 }
 function map(){
  show('区域地图 · 第 '+(s.loop+1)+' 周目',zones.map(([name,boss,,q],i)=>'<button class="row '+(i===s.stage?'active':'')+'" data-do="zone'+i+'" '+(i>s.open?'disabled':'')+'><span>0'+(i+1)+'　'+name+'</span><span>'+boss+'</span><span>'+(i>s.open?'未开放':i<s.open||s.won?'✓ 可重访':s.progress[i]+' / '+q)+'</span></button>').join(''),
- btn('back','返回')+(s.won?btn('loop','开启下一周目','primary'):''))
+ btn('back','返回')+(s.won&&s.loop<99?btn('loop','开启下一周目','primary'):''))
 }
 const keys=new Set()
 let aim=null,right=false
 function release(){keys.clear();aim=null;right=false}
 function start(){
+ frame=0
  release();particles.length=0;noticeTime=0;s.help=true;save();g.start()
  $('#base').hidden=true;modal.hidden=true;hud.hidden=false
- toast(districts[s.stage].join(' · '),3)
+ toast(districts[s.stage].join(' · ')+(s.stage?'　金甲怪用回收弹破甲 ×3':''),3.5)
  hud.innerHTML='<div class="bar"><div id="health"></div><div id="goal"></div><div id="heat"></div><em id="timer"></em>'+btn('pause','Ⅱ')+'</div><div id="boss"></div><div class="bar bottom"><div id="bag"></div><div id="ammo"></div><div id="stats"></div>'+btn('return','返厂')+'</div>'
  updateHud()
 }
@@ -111,12 +114,12 @@ function updateHud(){
  const r=g.r,q=zones[r.z],id=r.cargo.at(-1)
  const meter=(a,b)=>'<meter min="0" max="'+b+'" value="'+a+'"></meter>'
  $('#health').innerHTML='耐久 '+r.hp+' / '+g.stat(3)+meter(r.hp,g.stat(3))
- $('#goal').innerHTML='击倒 '+Math.min(r.quota,s.progress[r.z]+r.kills)+' / '+r.quota+'<br>'+types[r.z][0]+' '+Math.min(orders[r.z],s.delivered[r.z]+r.local)+' / '+orders[r.z]
+ $('#goal').innerHTML=r.boss?(r.boss.guard>0?'护盾中 · ':r.boss.rage?'暴走 · ':'')+q[1]+meter(r.boss.hp,r.boss.max):'击倒 '+Math.min(r.quota,s.progress[r.z]+r.kills)+' / '+r.quota+'<br>'+types[r.z][0]+' '+Math.min(orders[r.z],s.delivered[r.z]+r.local)+' / '+orders[r.z]
  $('#heat').innerHTML=(r.burst>0?'超载 '+r.burst.toFixed(1)+'s':'超载充能')+meter(r.burst>0?r.burst*25:r.heat,100)
  $('#timer').textContent=Math.ceil(r.time)+' 秒'
- $('#boss').innerHTML=r.boss?(r.boss.guard>0?'护盾中 · ':r.boss.rage?'暴走 · ':'')+q[1]+meter(r.boss.hp,r.boss.max):''
+ $('#bag').style.color=r.cargo.length===g.stat(5)?gold:''
  $('#bag').innerHTML='货舱 '+r.cargo.length+' / '+g.stat(5)+(r.cargo.length===g.stat(5)?' · 满':'')+meter(r.cargo.length,g.stat(5))
- $('#ammo').innerHTML=id==null?'靠近残骸吸取':'<em>'+types[id][0]+' · '+types[id][1]+'</em>　右键 / 空格　Q 切换'
+ $('#ammo').innerHTML=id==null?'靠近残骸吸取':'<em>'+types[id][0]+(r.packed.at(-1)===3?' ×3':'')+' · '+types[id][1]+'</em>　右键 / 空格　Q 切换'
  $('#stats').textContent='击倒 '+r.kills+'　'+(r.combo>0?r.chain+' 连击':'')
 }
 function pause(){
@@ -136,10 +139,10 @@ function ledger(){
  panel.innerHTML=types.map(([name,,v],i)=>'<div class="line"><span style="color:'+zones[i][4]+'">'+name+' → '+products[i]+'</span>库存 '+s.stock[i]+'　已售 '+s.crafted[i]+'<em>'+money(Math.round(6*v*g.stat(8)/100))+' / 件</em></div>').join('')
 }
 function options(){
- show('设置与记录','<p>总击倒 '+num(s.kills)+'　·　最佳连击 '+s.best+'　·　出勤 '+s.runs+' 次</p><p>自动保存到当前浏览器。关卡中关闭页面会丢失本班收获。</p>',btn('mute',s.muted?'开启声音':'关闭声音')+btn('calm',s.calm?'恢复特效':'减少特效')+btn('reset','重置存档')+btn('back','返回','primary'))
+ show('设置与记录','<p>总击倒 '+num(s.kills)+'　·　最佳连击 '+s.best+'　·　出勤 '+s.runs+' 次</p><p>自动保存到当前浏览器。关卡中关闭页面会丢失本班收获。</p>',btn('mute',s.muted?'开启声音':'关闭声音')+btn('calm',s.calm?'恢复特效':'减少特效')+btn('export','导出')+btn('import','导入')+btn('reset','重置存档')+btn('back','返回','primary'))
 }
 function act(a){
- if(!audio&&window.AudioContext)audio=new AudioContext()
+ if(!audio&&window.AudioContext){try{audio=new AudioContext()}catch{audio=null}}
  if(audio?.state==='suspended')audio.resume()
  tone(590,770)
  if(a.startsWith('buy')){
@@ -166,10 +169,13 @@ function act(a){
  case 'pause':pause();break
  case 'resume':modal.hidden=true;break
  case 'return':finish(g.finish());break
- case 'loop':show('开启下一周目？','<p>保留资金、库存与全部强化，重置区域进度。敌人生命提高 52%，出勤报酬与原料产出提升。</p>',btn('map','取消')+btn('again','开始挑战','primary'));break
+ case 'loop':show('开启下一周目？','<p>保留资金、库存与全部强化，重置区域进度。敌人生命每周目提高 52%（第六周目封顶），出勤报酬与原料产出提升。</p>',btn('map','取消')+btn('again','开始挑战','primary'));break
  case 'again':s.loop++;s.won=false;s.stage=s.open=0;s.progress.fill(0);s.delivered.fill(0);base();break
  case 'reset':show('清除所有进度？','<p>此操作无法撤销。</p>',btn('erase','确认清除')+btn('options','取消','primary'));break
- case 'erase':Object.assign(s,fresh());g.line=0;tab=0;base();break
+ case 'export':downloadSave();break
+ case 'import':selectSave();break
+ case 'restore':protectedSave=failed=false;Object.assign(s,imported);g.line=0;tab=0;base();break
+ case 'erase':protectedSave=failed=false;Object.assign(s,fresh());g.line=0;tab=0;base();break
  }
 }
 document.onclick=e=>{const b=e.target.closest('button');if(b){b.blur();act(b.dataset.do)}}
@@ -181,10 +187,11 @@ document.onkeydown=e=>{
  if(!g.r||!modal.hidden)return
  if(!e.repeat&&e.code==='KeyQ'){
   const bag=g.r.cargo,id=bag.at(-1),idx=bag.findIndex(i=>i!==id)
-  if(idx>=0)bag.push(...bag.splice(0,idx+1))
+  if(idx>=0){bag.push(...bag.splice(0,idx+1));g.r.packed.push(...g.r.packed.splice(0,idx+1))}
   updateHud()
  }
  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
+ if(e.code==='Space'&&!e.repeat)g.special()
  keys.add(e.code)
 }
 document.onkeyup=e=>keys.delete(e.code)
@@ -216,12 +223,12 @@ function loop(now){
   if(autosave>3){autosave=0;save()}
   if(g.r){
    music()
-   let left=dt
-   while(left>0){
-    const step=Math.min(left,1/60),result=g.tick(step,input());left-=step
+   const count=Math.ceil(dt*60)
+   for(let i=0;i<count;i++){
+    const result=g.tick(dt/count,input())
     if(result){finish(result);break}
    }
-   if(g.r){field(g,clock,dt);if(frame%4===0||g.r.boss&&!$('#boss').textContent)updateHud()}
+   if(g.r){field(g,clock,dt);if(frame%4===0||g.r.boss&&g.r.boss.cd===1.6)updateHud()}
   }
   if(!g.r){
    const running=s.stock.some(Boolean)
@@ -232,5 +239,5 @@ function loop(now){
  }
  frame++;requestAnimationFrame(loop)
 }
-base();if(failed)toast('存档不可用，请检查浏览器本地存储设置',5)
+base();if(failed)toast('原存档无法读取，已暂停覆盖。可在设置中导出或导入进度。',7)
 requestAnimationFrame(loop)

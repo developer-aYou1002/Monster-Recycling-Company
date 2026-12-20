@@ -87,20 +87,23 @@ class Game{
  start(){
   const s=this.s,z=s.stage,zone=zones[z]
   this.r={x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
-   enemies:[],shots:[],drops:[],hazards:[],cargo:[],kills:0,burst:0,heat:0,
+   enemies:[],shots:[],drops:[],hazards:[],cargo:[],packed:[],kills:0,burst:0,heat:0,
    spawn:0,gun:0,alt:0,hurt:0,drone:0,warnings:[],warnCD:4,local:0,salvos:0,spent:0,peak:0,chain:0,combo:0,
-   power:zone[2]*1.52**s.loop,quota:zone[3],boss:null,clear:false,aim:0}
+   power:zone[2]*1.52**Math.min(5,s.loop),quota:zone[3],boss:null,clear:false,aim:0}
   for(let i=0;i<7;i++)this.spawn(i*TAU/7,86)
  }
  spawn(a=Math.random()*TAU,d=290,boss=false){
   const r=this.r,z=r.z
   const id=boss||Math.random()<.56?z:Math.floor(Math.random()*(z+1))
-  const hp=boss?zones[z][4]*1.52**this.s.loop:types[id][3]*r.power*5
+  const hp=boss?zones[z][4]*1.52**Math.min(5,this.s.loop):types[id][3]*r.power*5
   const e={x:r.x,y:r.y,id,hp,max:hp,boss,size:boss?19:7,slow:0,flash:0,
    phase:a,cd:1.6,speed:boss?15:types[id][4]*(.85+Math.random()*.35)}
   move(e,a,d)
   e.x=clamp(e.x,11,469);e.y=clamp(e.y,42,239)
   if(distance(e,r)<64)e.x=r.x<240?420:60
+  if(boss){e.x=clamp(e.x,32,448);e.y=clamp(e.y,62,216)}
+  // 缺货时仍可用主炮击破。特殊弹直接拆甲，可多回收两份同类材料。
+  e.armor=!boss&&z>0&&id===z&&Math.random()<.23
   r.enemies.push(e)
   if(boss){r.boss=e;r.time=Math.max(25,r.time);this.fx('boss',e)}
  }
@@ -109,10 +112,14 @@ class Game{
   if(r.clear||r.hurt>0)return
   r.hp--;r.hurt=this.s.mod===0?1.8:1.1;this.fx('hurt',r)
  }
- damage(e,n,a){
+ damage(e,n,a,special=false){
   if(e.dead||e.guard>0)return
   const r=this.r
-  e.hp-=n;e.flash=.07
+  if(e.armor&&special){
+   e.armor=false;e.compressed=true
+   this.fx('break',e)
+  }
+  e.hp-=n*(e.armor?.22:1);e.flash=.07
   if(!e.boss)move(e,a,1.4)
   // 防止高伤害跳过阶段。破甲时清掉旧弹幕，玩家有时间调整站位。
   if(e.boss&&!e.rage&&e.hp<=e.max*.5){
@@ -125,7 +132,7 @@ class Game{
   r.peak=Math.max(r.peak,r.chain)
   this.fx('kill',e)
   if(e.boss){r.clear=true;return}
-  r.drops.push({x:e.x,y:e.y,id:e.id})
+  r.drops.push({x:e.x,y:e.y,id:e.id,units:e.compressed?3:1})
   if(r.burst<=0){
    r.heat+=5+Math.min(5,r.chain)
    if(r.heat>=100){r.burst=this.s.mod===3?7:4;r.heat=0;this.fx('burst',r)}
@@ -139,7 +146,11 @@ class Game{
   const r=this.r
   if(!r.cargo.length||r.alt>0)return
   const id=r.cargo.at(-1),n=this.stat(0)*this.stat(7)*5
-  if(Math.random()*100>=this.stat(11)){if(r.cargo.pop()===r.z)r.local--;r.spent++}
+  if(Math.random()*100>=this.stat(11)){
+   const units=r.packed.pop()||1
+   if(r.cargo.pop()===r.z)r.local-=units
+   r.spent++
+  }
   r.alt=.32
   this.fx('alt',r)
   if(id===1)for(let i=-3;i<=3;i++)this.fire(r,r.aim+i*.14,n,id)
@@ -148,7 +159,7 @@ class Game{
  impact(b,e){
   const r=this.r,k=b.kind
   b.hits.add(e)
-  this.damage(e,b.n,b.a)
+  this.damage(e,b.n,b.a,k>=0)
   if(k===2||(k===-1&&this.s.mod===5&&b.hits.size<3))return
   b.life=0
   if(k<0||k===1)return
@@ -158,7 +169,7 @@ class Game{
    for(let i=0;i<8;i++){
     const target=nearest(r.enemies.filter(t=>!b.hits.has(t)),from)
     if(!target||distance(target,from)>96)break
-    this.fx('arc',from,target);this.damage(target,b.n,b.a)
+    this.fx('arc',from,target);this.damage(target,b.n,b.a,true)
     b.hits.add(target);from=target
    }
    return
@@ -168,7 +179,7 @@ class Game{
    if(d>(k===5?94:k===3?66:46))continue
    if(k===0)t.slow=3
    if(k===5&&!t.boss)move(t,angle(t,b),d*.75)
-   if(t!==e||k===3)this.damage(t,b.n,b.a)
+   if(t!==e||k===3)this.damage(t,b.n,b.a,true)
   }
  }
  shoot(dt,input){
@@ -184,7 +195,7 @@ class Game{
     this.fire(r,angle(r,enemy)-.045,dmg)
     this.fire(r,angle(r,enemy)+.045,dmg)
    }
-   r.gun=1/(this.stat(1)*(r.burst>0?2:1))
+   r.gun=Math.max(-dt,r.gun)+1/(this.stat(1)*(r.burst>0?2:1))
    this.fx('fire',r)
   }
   if(enemy&&r.drone<=0){
@@ -237,6 +248,8 @@ class Game{
    if(distance(e,r)<e.size+6){
     this.hurt();move(e,a,-18)
    }
+   e.x=clamp(e.x,e.size,480-e.size)
+   e.y=clamp(e.y,33+e.size,243-e.size)
   }
   for(const h of r.hazards){
    move(h,h.a,h.v*dt);h.life-=dt
@@ -251,7 +264,7 @@ class Game{
    if(r.cargo.length>=this.stat(5))break
    const dist=distance(d,r)
    if(dist>this.stat(4))continue
-   if(dist<9){d.taken=true;r.cargo.push(d.id);if(d.id===r.z)r.local++;this.fx('pick',d)}
+   if(dist<9){d.taken=true;r.cargo.push(d.id);r.packed.push(d.units||1);if(d.id===r.z)r.local+=d.units||1;this.fx('pick',d)}
    else move(d,angle(d,r),dt*195)
   }
   r.drops=r.drops.filter(d=>!d.taken)
@@ -276,7 +289,11 @@ class Game{
   s.delivered[z]=Math.min(rules.orders[z],s.delivered[z]+r.local);s.runs++;s.kills+=r.kills;s.best=Math.max(s.best,r.peak)
   s.progress[z]=Math.min(r.quota,s.progress[z]+r.kills)
   const counts=types.map(()=>0)
-  for(const id of r.cargo){counts[id]++;s.stock[id]+=1+z+s.loop}
+  let units=0
+  r.cargo.forEach((id,i)=>{
+   const n=r.packed[i]||1
+   counts[id]+=n;units+=n;s.stock[id]+=n*(1+z+s.loop)
+  })
   const pay=Math.round((r.kills*(1+z)+r.cargo.length*2)*(1+s.loop))
   const bonus=r.clear?Math.round(100*zones[z][2]*(1+s.loop)):0
   s.cash+=pay+bonus
@@ -287,7 +304,7 @@ class Game{
    else{s.open=Math.max(z+1,s.open);s.stage=z+1}
   }
   this.r=null
-  return {...r,counts,pay,bonus}
+  return {...r,units,counts,pay,bonus}
  }
 }
 if(typeof module!=='undefined')module.exports={Game,fresh,zones,types,upgrades}

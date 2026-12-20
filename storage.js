@@ -1,0 +1,45 @@
+// 仅接收当前版本的数值和布尔字段，避免把外部文本带入界面。
+function validated(raw){
+ const api=typeof module==='undefined'?{fresh,zones,mods,orders,upgrades}:{...require('./game'),...require('./contracts')}
+ const data=JSON.parse(raw),model=api.fresh()
+ const validNum=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max
+ for(const [field,value] of Object.entries(model)){
+  const n=data[field]
+  if(Array.isArray(value)){
+   if(!Array.isArray(n)||n.length!==value.length||!n.every(x=>validNum(x)))throw Error(field)
+  }else if(typeof value==='boolean'){
+   if(typeof n!=='boolean')throw Error(field)
+  }else if(!(field==='mod'&&n===-1)&&!validNum(n))throw Error(field)
+  model[field]=n
+ }
+ if(model.stage>model.open||model.open>=api.zones.length||model.mod>=api.mods.length||model.loop>99)throw Error('区域')
+ if(model.won&&model.open!==5)throw Error('结局')
+ if(!model.loop&&!model.won&&model.mod>=model.open)throw Error('核心')
+ if(model.lv.some((n,i)=>n>api.upgrades[i][3]))throw Error('等级')
+ if(model.progress.some((n,i)=>n>api.zones[i][3])||model.delivered.some((n,i)=>n>api.orders[i]))throw Error('订单')
+ return model
+}
+function downloadSave(){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}))
+ const link=document.createElement('a')
+ link.href=url;link.download='怪物回收公司-第'+(s.loop+1)+'周目-'+s.runs+'班.json'
+ link.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
+}
+let imported
+function selectSave(){
+ const picker=document.createElement('input')
+ picker.type='file';picker.accept='.json'
+ picker.onchange=async()=>{
+  const file=picker.files[0]
+  if(!file)return
+  try{
+   if(file.size>100000)throw Error()
+   const data=validated(await file.text())
+   if(g.r||modal.hidden)return
+   imported=data
+   show('替换当前存档？','<p>将恢复第 '+(data.loop+1)+' 周目 · '+zones[data.stage][0]+'，累计出勤 '+data.runs+' 次。请先导出需要保留的旧进度。</p>',btn('options','取消')+btn('restore','确认导入','primary'))
+  }catch{toast('存档格式不正确，当前进度已保留。')}
+ }
+ picker.click()
+}
+if(typeof module!=='undefined')module.exports=validated

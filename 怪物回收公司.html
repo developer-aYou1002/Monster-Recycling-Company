@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>怪物回收公司 · MRC</title>
+<style>*{box-sizing:border-box}
+body{margin:0;background:#0b0d1a;display:grid;place-items:center;height:100dvh;color:#fff4da;font-family:"PingFang SC","Microsoft YaHei",sans-serif;user-select:none}
+main{width:min(100vw,177.77778dvh);aspect-ratio:16/9;position:relative;container-type:inline-size;overflow:hidden;background:#191830;font-weight:600}
+section,canvas,#modal{position:absolute;inset:0;width:100%;height:100%;font-size:1.32cqw}
+canvas,img{image-rendering:pixelated}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:#363957;border:.18cqw solid #121329;box-shadow:inset 0 .2cqw #ffffff22,0 .27cqw #101124;cursor:pointer;padding:.55cqw 1.1cqw;border-radius:.42cqw;transition:filter .1s}
+button:hover{filter:brightness(1.24)}
+button:active{transform:translateY(.18cqw)}
+button:disabled{cursor:default;filter:saturate(.4);opacity:.56}
+header,footer,nav,.row,.line{display:flex;align-items:center;gap:.7cqw}
+header{background:#18192d;height:6.25cqw;padding:0 2.1cqw;border-bottom:.27cqw solid #101124}
+.logo{background:#ffc54c;color:#231f35;font:900 3.35cqw/3.8cqw sans-serif;width:3.8cqw;text-align:center;border-radius:.55cqw}
+header b{font-size:2cqw;letter-spacing:.08cqw}
+small{display:block;font:700 1.01cqw/1.4 monospace;color:#aaaeca;letter-spacing:.04cqw}
+header small{font-size:.94cqw;color:#ffcb64}
+#wallet{margin-left:auto;margin-right:1cqw;background:#0f1023;border-radius:.5cqw;padding:.55cqw 1.2cqw;font:bold 1.75cqw monospace;color:#ffdb68;min-width:10cqw;text-align:right}
+.gold,em{color:#ffd364;font-style:normal}
+#mission{position:absolute;top:8.4cqw;left:2.5cqw;text-shadow:0 .2cqw #312138}
+#mission small{color:#ffe998;font-size:1.14cqw;letter-spacing:.2cqw}
+h1,h2,p{margin:0}
+h1{font-size:3.8cqw;letter-spacing:.18cqw;line-height:1.34;text-shadow:0 .32cqw #3c253b,.18cqw 0 #3c253b}
+#mission p{font-size:1.23cqw;background:#241e36dd;display:inline-block;padding:.44cqw .75cqw;border-radius:.33cqw}
+aside,.box,#factory{background:#1c1e35;border:.25cqw solid #101124;box-shadow:inset 0 .18cqw #454763,0 .36cqw #101124;border-radius:.64cqw}
+aside{position:absolute;right:2cqw;top:8.1cqw;width:37.5cqw;height:39.95cqw;padding:1.12cqw}
+nav{gap:.4cqw;margin-bottom:1.1cqw}
+nav button{flex:1;padding:.65cqw 0}
+.active,#go,.primary{background:#ffca55;color:#271c2c;box-shadow:inset 0 .27cqw #fff3a2,inset 0 -.28cqw #dc7937,0 .25cqw #111027;font-weight:900}
+.row{width:100%;height:5.65cqw;margin-bottom:.58cqw;text-align:left;background:#2c304d;padding:.48cqw .7cqw}
+.icon{display:grid;place-items:center;width:3.9cqw;height:3.9cqw;background:#1a1c36;border-radius:.4cqw;font:900 2.5cqw monospace;color:var(--ink)}
+.row small{margin-top:.14cqw;font-size:1.12cqw;color:#cdd2ee}
+.row b{font-size:1.37cqw}
+.row i{font:700 1.03cqw monospace;color:#a4abc9}
+.price{margin-left:auto;color:#aaaec7;font:800 1.24cqw monospace}
+.can{color:#ffdb77;background:#514039;border:.13cqw solid #ce9040;padding:.36cqw;border-radius:.3cqw}
+#detail{font-size:1.13cqw;line-height:1.52;color:#c5cbe3;padding:.4cqw .5cqw}
+#factory{position:absolute;bottom:2.1cqw;left:2.1cqw;width:56.2cqw;padding:1.15cqw 1.5cqw}
+.line{justify-content:space-between}
+#factory small{margin-top:.45cqw;font-size:1.1cqw}
+footer{position:absolute;right:2cqw;width:37.5cqw;bottom:2.1cqw}
+footer button{height:4.8cqw;font-size:1.5cqw;flex:1}
+#go{flex:1.65;font-size:1.85cqw}
+#modal{display:grid;place-items:center;background:#0c0c20b8;z-index:4}
+.box{width:53cqw;padding:2cqw;max-height:54cqw;overflow:auto;line-height:1.6}
+.box h2{font-size:2.2cqw;margin-bottom:1cqw}
+.box p,.report{padding:.6cqw 0;color:#d3d6e8}
+.box button{margin-top:.8cqw}
+.box .line{padding:.37cqw 0}
+.box .row{height:4.3cqw;justify-content:space-between;margin:.45cqw 0}
+#notice{position:absolute;bottom:9cqw;left:50%;transform:translateX(-50%);background:#11142af5;color:#ffda72;z-index:8;font-size:1.28cqw;padding:.75cqw 1.3cqw;border-radius:.5cqw;pointer-events:none;white-space:nowrap}
+#hud{cursor:crosshair;touch-action:none}
+.bar{position:absolute;left:0;right:0;top:0;background:#13172ced;display:flex;align-items:center;justify-content:space-between;padding:.48cqw 1.2cqw;font-size:1.24cqw;height:6.1cqw}
+.bottom{top:auto;bottom:0;height:5.3cqw}
+meter{width:12cqw;height:1.4cqw;display:block;accent-color:#67f6d4}
+meter::-webkit-meter-bar{background:#353a55;border:none}
+meter::-webkit-meter-optimum-value{background:var(--color,#64f5cf)}
+#boss{position:absolute;top:6.4cqw;left:34%;width:32%;text-align:center;font-size:1.2cqw;text-shadow:0 .18cqw #17162b}
+#boss meter{width:100%;--color:#ff6587}
+#stats{font-size:1.18cqw}
+strong{color:#70fbdc}
+.row.active{background:#ffca55;color:#211a32}
+#mission p{line-height:1.65}
+#factory{padding:.8cqw 1.25cqw}
+#factory button{font-size:1.12cqw}
+#detail{display:flex;flex-direction:column;gap:.45cqw}
+#detail button{padding:.4cqw}
+#goal{font-size:1.18cqw}
+#notice{pointer-events:none}
+#modlist button{margin:.28cqw 0;height:4.6cqw}
+#modlist button small{font-size:1.08cqw}
+#modlist .active small{color:#48323c}
+#goal meter{--color:#ff6587;width:16cqw}
+#hud:not([hidden]) ~ #notice{bottom:auto;top:6.4cqw;font-size:1.12cqw;padding:.4cqw .8cqw;background:#15162bcc}
+</style>
+<main id="app">
+<canvas width="480" height="270" aria-label="游戏场景"></canvas>
+<section id="base">
+<header><div class="logo">♻</div><div><b>怪物回收公司</b><small>MONSTER RECYCLING CO.</small></div>
+<div id="wallet"></div><button data-do="guide">手册</button><button data-do="options">设置</button></header>
+<div id="mission"></div>
+<div id="factory"></div>
+<aside><nav></nav><div id="cards"></div><div id="detail"></div></aside>
+<footer><button data-do="map">▦　区域地图</button><button id="go" data-do="go">出发回收　▶</button></footer>
+</section>
+<section id="hud" hidden></section>
+<div id="modal" hidden></div><div id="notice" hidden></div>
+</main>
+<script>
+// 分区订单以实际带回的本地原料计算。已在战场消耗的特殊弹不计入。
+const orders=[20,52,105,190,310,460]
+const products=['缓冲垫','声呐盒','轨道钢','燃料棒','蓄电池','跃迁芯']
+const districts=[
+ ['软泥喷泉','避开地面标记，喷泉爆发后留下凝胶。'],
+ ['晶簇共振','成对的共振波在你脚下延迟爆发。'],
+ ['失控列车','横向警戒带亮起后尽快换行。'],
+ ['熔炉泄漏','离开火圈，连续的喷发会追踪你。'],
+ ['高压电网','交叉电网放电前，沿斜线逃离。'],
+ ['裂隙潮汐','避开成环爆发的裂隙和中央冲击。']
+]
+const mods=[
+ ['胶质装甲','受伤后无敌时间 +0.7 秒，每次出勤多 3 点耐久'],
+ ['回声分裂','每三次射击，额外发射两颗追击弹'],
+ ['合金货柜','货舱扩容 60%，吸附半径增加 18'],
+ ['焚化引擎','超载持续 7 秒，超载期间主炮伤害翻倍'],
+ ['磁能回路','回收弹消耗降低 25 个百分点，威力翻倍'],
+ ['星核反应','基础弹穿透两个额外目标，额外获得 50% 伤害']
+]
+function demand(g){
+ const r=g.r
+ return Math.max(0,orders[r.z]-g.s.delivered[r.z]-r.local)
+}
+function addWarning(r){
+ const x=r.x,y=r.y,z=r.z
+ const circle=(px,py,radius,delay)=>r.warnings.push({x:px,y:py,radius,delay})
+ const strip=(vertical,delay)=>r.warnings.push({x,y,strip:true,vertical,delay,radius:17})
+ if(!z)circle(x,y,24,1.7)
+ if(z===1){circle(x-22,y,29,1.35);circle(x+22,y,29,1.55)}
+ if(z===2)strip(false,1.4)
+ if(z===3)circle(x,y,31,1.2)
+ if(z===4){strip(false,1.35);strip(true,1.35)}
+ if(z===5){
+  for(let i=0;i<6;i++)circle(x+56*Math.cos(i*2*Math.PI/6),y+56*Math.sin(i*2*Math.PI/6),21,1.55)
+  circle(x,y,21,1.15)
+ }
+ r.warnCD=[6,5,4,2,4,4][z]
+}
+function warningStep(g,dt){
+ const r=g.r
+ r.warnCD-=dt
+ if(r.warnCD<=0)addWarning(r)
+ for(const w of r.warnings){
+  w.delay-=dt
+  if(w.delay>0||w.fired)continue
+  w.fired=true
+  const d=w.strip?Math.abs(w.vertical?w.x-r.x:w.y-r.y):Math.hypot(w.x-r.x,w.y-r.y)
+  if(d<w.radius)g.hurt()
+  if(!r.z)r.drops.push({x:w.x,y:w.y,id:0})
+ }
+ r.warnings=r.warnings.filter(w=>w.delay>-.22)
+}
+if(typeof module!=='undefined')module.exports={orders,districts,products,mods,demand,warningStep}
+
+</script><script>
+'use strict'
+const rules=typeof module==='undefined'?{orders,demand,warningStep}:require('./contracts')
+const zones=[
+ ['苔港堆场','胶王布丁',1,66,280,'#9dea69','#328b75'],
+ ['紫晶矿井','回声翼兽',4,135,1380,'#da98ff','#9266be'],
+ ['沉铁车站','重装堡垒',12,240,5400,'#92eaff','#457aab'],
+ ['熔炉禁区','熔岩巨像',31,360,16000,'#ff9952','#ac4953'],
+ ['磁暴天台','雷云哨兵',76,520,41000,'#4dffee','#008ca2'],
+ ['零号母巢','吞星核心',170,740,96000,'#ff78b2','#b33f86']
+]
+const types=[
+ ['凝胶','黏滞爆破',1,1,26],['音翼','扇形连射',1.3,.8,44],
+ ['铁矿','贯穿重炮',2.3,2.5,20],['火种','连环爆破',1.7,1.2,34],
+ ['电池','连锁闪电',2,1.6,30],['星核','黑洞牵引',3,2,28]
+]
+const upgrades=[
+ ['脉冲枪','每发伤害',30,15,n=>+(3*1.38**n).toFixed(1)],
+ ['供弹器','每秒射击',60,9,n=>4+n*1.2],
+ ['多重弹道','同时发射',420,4,n=>1+n],
+ ['防护服','耐久',45,8,n=>5+n*2],
+ ['回收磁环','吸附半径',35,7,n=>34+14*n],
+ ['压缩仓','货舱容量',45,12,n=>Math.round(16*1.38**n)],
+ ['增压罐','出勤秒数',100,6,n=>40+n*5],
+ ['改装喷口','弹药威力倍率',70,8,n=>1+n*.5],
+ ['精炼机','售价百分比',70,10,n=>100+n*25],
+ ['传送带','每秒加工',45,10,n=>Math.round(2*1.6**n)],
+ ['巡猎无人机','协战机数量',700,4,n=>n],
+ ['分拣机械臂','免费发射概率 %',180,6,n=>n*12]
+]
+function fresh(){
+ return {cash:0,delivered:zones.map(()=>0),mod:-1,crafted:types.map(()=>0),lv:upgrades.map(()=>0),stage:0,open:0,progress:zones.map(()=>0),stock:types.map(()=>0),
+  kills:0,runs:0,sales:0,loop:0,won:false,muted:false,calm:false,best:0,help:false}
+}
+const TAU=Math.PI*2, distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
+const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)
+function move(o,a,v){o.x+=Math.cos(a)*v;o.y+=Math.sin(a)*v}
+function nearest(list,p){
+ let best=Infinity,found
+ for(const e of list){
+  if(e.dead)continue
+  const d=distance(e,p)
+  if(d<best){best=d;found=e}
+ }
+ return found
+}
+class Game{
+ constructor(save=fresh(),fx=()=>{}){
+  this.s=save;this.fx=fx;this.line=0
+ }
+ stat(i){
+  const m=this.s.mod,n=upgrades[i][4](this.s.lv[i])
+  if(m===0&&i===3)return n+3
+  if(m===2&&i===4)return n+18
+  if(m===2&&i===5)return Math.round(n*1.6)
+  if(m===4&&i===7)return n*2
+  if(m===4&&i===11)return n+25
+  if(m===5&&i===0)return +(n*1.5).toFixed(1)
+  return +n.toFixed(2)
+ }
+ cost(i){
+  const l=this.s.lv[i]
+  return l>=upgrades[i][3]?Infinity:Math.round(upgrades[i][2]*([2,10].includes(i)?4:1.83)**l)
+ }
+ buy(i){
+  const cost=this.cost(i)
+  if(this.r||this.s.cash<cost)return false
+  this.s.cash-=cost;this.s.lv[i]++
+  return true
+ }
+ // 库存按入库区域锁定基础价值，精炼倍率在出售时计算。
+ process(dt){
+  const q=this.s.stock
+  if(!q.some(Boolean)){this.line=0;return 0}
+  this.line+=dt*this.stat(9)
+  let total=0
+  while(this.line>=1){
+   const i=q.findIndex(Boolean)
+   if(i<0){this.line=0;break}
+   const n=Math.min(Math.floor(this.line),q[i])
+   q[i]-=n;this.line-=n;this.s.crafted[i]+=n
+   total+=Math.round(types[i][2]*6*this.stat(8)/100)*n
+  }
+  this.s.cash+=total;this.s.sales+=total
+  return total
+ }
+ start(){
+  const s=this.s,z=s.stage,zone=zones[z]
+  this.r={x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
+   enemies:[],shots:[],drops:[],hazards:[],cargo:[],packed:[],kills:0,burst:0,heat:0,
+   spawn:0,gun:0,alt:0,hurt:0,drone:0,warnings:[],warnCD:4,local:0,salvos:0,spent:0,peak:0,chain:0,combo:0,
+   power:zone[2]*1.52**Math.min(5,s.loop),quota:zone[3],boss:null,clear:false,aim:0}
+  for(let i=0;i<7;i++)this.spawn(i*TAU/7,86)
+ }
+ spawn(a=Math.random()*TAU,d=290,boss=false){
+  const r=this.r,z=r.z
+  const id=boss||Math.random()<.56?z:Math.floor(Math.random()*(z+1))
+  const hp=boss?zones[z][4]*1.52**Math.min(5,this.s.loop):types[id][3]*r.power*5
+  const e={x:r.x,y:r.y,id,hp,max:hp,boss,size:boss?19:7,slow:0,flash:0,
+   phase:a,cd:1.6,speed:boss?15:types[id][4]*(.85+Math.random()*.35)}
+  move(e,a,d)
+  e.x=clamp(e.x,11,469);e.y=clamp(e.y,42,239)
+  if(distance(e,r)<64)e.x=r.x<240?420:60
+  if(boss){e.x=clamp(e.x,32,448);e.y=clamp(e.y,62,216)}
+  // 缺货时仍可用主炮击破。特殊弹直接拆甲，可多回收两份同类材料。
+  e.armor=!boss&&z>0&&id===z&&Math.random()<.23
+  r.enemies.push(e)
+  if(boss){r.boss=e;r.time=Math.max(25,r.time);this.fx('boss',e)}
+ }
+ hurt(){
+  const r=this.r
+  if(r.clear||r.hurt>0)return
+  r.hp--;r.hurt=this.s.mod===0?1.8:1.1;this.fx('hurt',r)
+ }
+ damage(e,n,a,special=false){
+  if(e.dead||e.guard>0)return
+  const r=this.r
+  if(e.armor&&special){
+   e.armor=false;e.compressed=true
+   this.fx('break',e)
+  }
+  e.hp-=n*(e.armor?.22:1);e.flash=.07
+  if(!e.boss)move(e,a,1.4)
+  // 防止高伤害跳过阶段。破甲时清掉旧弹幕，玩家有时间调整站位。
+  if(e.boss&&!e.rage&&e.hp<=e.max*.5){
+   e.hp=e.max*.5;e.rage=true;e.guard=1.15;e.cd=.55
+   r.hazards=[];r.warnCD=.35
+   this.fx('rage',e)
+  }
+  if(e.hp>0)return
+  e.dead=true;r.kills++;r.chain=r.combo>0?r.chain+1:1;r.combo=1.25
+  r.peak=Math.max(r.peak,r.chain)
+  this.fx('kill',e)
+  if(e.boss){r.clear=true;return}
+  r.drops.push({x:e.x,y:e.y,id:e.id,units:e.compressed?3:1})
+  if(r.burst<=0){
+   r.heat+=5+Math.min(5,r.chain)
+   if(r.heat>=100){r.burst=this.s.mod===3?7:4;r.heat=0;this.fx('burst',r)}
+  }
+ }
+ fire(p,a,n,kind=-1){
+  const b={x:p.x,y:p.y,a,n,kind,life:1.55,hits:new Set()}
+  move(b,a,6);this.r.shots.push(b)
+ }
+ special(){
+  const r=this.r
+  if(!r.cargo.length||r.alt>0)return
+  const id=r.cargo.at(-1),n=this.stat(0)*this.stat(7)*5
+  if(Math.random()*100>=this.stat(11)){
+   const units=r.packed.pop()||1
+   if(r.cargo.pop()===r.z)r.local-=units
+   r.spent++
+  }
+  r.alt=.32
+  this.fx('alt',r)
+  if(id===1)for(let i=-3;i<=3;i++)this.fire(r,r.aim+i*.14,n,id)
+  else this.fire(r,r.aim,n,id)
+ }
+ impact(b,e){
+  const r=this.r,k=b.kind
+  b.hits.add(e)
+  this.damage(e,b.n,b.a,k>=0)
+  if(k===2||(k===-1&&this.s.mod===5&&b.hits.size<3))return
+  b.life=0
+  if(k<0||k===1)return
+  this.fx('boom',b)
+  if(k===4){
+   let from=e
+   for(let i=0;i<8;i++){
+    const target=nearest(r.enemies.filter(t=>!b.hits.has(t)),from)
+    if(!target||distance(target,from)>96)break
+    this.fx('arc',from,target);this.damage(target,b.n,b.a,true)
+    b.hits.add(target);from=target
+   }
+   return
+  }
+  for(const t of r.enemies){
+   const d=distance(t,b)
+   if(d>(k===5?94:k===3?66:46))continue
+   if(k===0)t.slow=3
+   if(k===5&&!t.boss)move(t,angle(t,b),d*.75)
+   if(t!==e||k===3)this.damage(t,b.n,b.a,true)
+  }
+ }
+ shoot(dt,input){
+  const r=this.r,enemy=nearest(r.enemies,r)
+  const target=input.aim||enemy
+  if(target)r.aim=angle(r,target)
+  if(input.alt)this.special()
+  if(enemy&&r.gun<=0){
+   const count=this.stat(2)+(r.burst>0?2:0)
+   const dmg=this.stat(0)*(r.burst>0&&this.s.mod===3?2:1)
+   for(let j=0;j<count;j++)this.fire(r,r.aim+(j-(count-1)/2)*.105,dmg)
+   if(++r.salvos%3===0&&this.s.mod===1){
+    this.fire(r,angle(r,enemy)-.045,dmg)
+    this.fire(r,angle(r,enemy)+.045,dmg)
+   }
+   r.gun=Math.max(-dt,r.gun)+1/(this.stat(1)*(r.burst>0?2:1))
+   this.fx('fire',r)
+  }
+  if(enemy&&r.drone<=0){
+   for(let i=0;i<this.stat(10);i++){
+    const d=this.drone(i)
+    this.fire(d,angle(d,nearest(r.enemies,d)),this.stat(0)*2)
+   }
+   r.drone=.19
+  }
+  for(const b of r.shots){
+   b.life-=dt;move(b,b.a,dt*305)
+   for(const e of r.enemies){
+    if(e.dead||b.hits.has(e)||distance(e,b)>e.size+(b.kind<0?2:6))continue
+    this.impact(b,e)
+    if(b.life<=0)break
+   }
+  }
+  r.shots=r.shots.filter(b=>b.life>0&&b.x>=0&&b.x<=480&&b.y>=20&&b.y<=255)
+ }
+ drone(i){
+  const r=this.r,d={x:r.x,y:r.y}
+  move(d,r.elapsed*2+i*TAU/this.stat(10),21);return d
+ }
+ volley(e){
+  const r=this.r,id=e.id
+  const count=[5,3,8,12,5,16][id],a=angle(e,r)
+  for(let i=0;i<count;i++){
+   const dir=id===1||id===4?a+(i-(count-1)/2)*.26:a+i*TAU/count
+   r.hazards.push({x:e.x,y:e.y,a:dir,v:[47,105,52,62,98,69][id],life:5})
+  }
+  if(id===0||id===5)this.spawn(a+Math.PI,80)
+  if(e.rage){
+   const sides=[2,3,4,6,3,8][id]
+   for(let i=0;i<sides;i++){
+    r.hazards.push({x:e.x,y:e.y,a:a+(i+.5)*TAU/sides,v:110,life:4})
+   }
+  }
+  e.cd=[2.7,1.2,2,2.2,1.3,1.65][id]*(e.rage?.72:1)
+ }
+ enemies(dt){
+  const r=this.r
+  for(const e of r.enemies){
+   if(e.dead)continue
+   e.slow-=dt;e.flash-=dt;e.cd-=dt
+   const a=angle(e,r)
+   if(e.guard>0)e.guard-=dt
+   if(e.boss&&e.cd<=0)this.volley(e)
+   const wiggle=e.id===1?.65*Math.sin(r.elapsed*6+e.phase):0
+   move(e,a+wiggle,e.speed*dt*(e.slow>0?.3:1))
+   if(distance(e,r)<e.size+6){
+    this.hurt();move(e,a,-18)
+   }
+   e.x=clamp(e.x,e.size,480-e.size)
+   e.y=clamp(e.y,33+e.size,243-e.size)
+  }
+  for(const h of r.hazards){
+   move(h,h.a,h.v*dt);h.life-=dt
+   if(distance(h,r)<7){this.hurt();h.life=0}
+  }
+  r.hazards=r.hazards.filter(h=>h.life>0)
+  r.enemies=r.enemies.filter(e=>!e.dead)
+ }
+ collect(dt){
+  const r=this.r
+  for(const d of r.drops){
+   if(r.cargo.length>=this.stat(5))break
+   const dist=distance(d,r)
+   if(dist>this.stat(4))continue
+   if(dist<9){d.taken=true;r.cargo.push(d.id);r.packed.push(d.units||1);if(d.id===r.z)r.local+=d.units||1;this.fx('pick',d)}
+   else move(d,angle(d,r),dt*195)
+  }
+  r.drops=r.drops.filter(d=>!d.taken)
+ }
+ tick(dt,input={}){
+  const r=this.r
+  for(const k of ['time','gun','alt','hurt','burst','spawn','combo','drone'])r[k]-=dt
+  r.elapsed+=dt
+  if(input.x||input.y)move(r,Math.atan2(input.y,input.x),dt*96)
+  r.x=clamp(r.x,10,470);r.y=clamp(r.y,43,238)
+  rules.warningStep(this,dt)
+  if(!r.boss&&rules.demand(this)===0&&this.s.progress[r.z]+r.kills>=r.quota)this.spawn(Math.random()*TAU,130,true)
+  if(r.spawn<=0&&r.enemies.length<88){
+   this.spawn()
+   r.spawn=(r.boss?1.5:1)*(.6-r.z*.065)/(1+r.elapsed*.033)
+  }
+  this.shoot(dt,input);this.enemies(dt);this.collect(dt)
+  if(r.clear||r.time<=0||r.hp<=0)return this.finish()
+ }
+ finish(){
+  const r=this.r,s=this.s,z=r.z
+  s.delivered[z]=Math.min(rules.orders[z],s.delivered[z]+r.local);s.runs++;s.kills+=r.kills;s.best=Math.max(s.best,r.peak)
+  s.progress[z]=Math.min(r.quota,s.progress[z]+r.kills)
+  const counts=types.map(()=>0)
+  let units=0
+  r.cargo.forEach((id,i)=>{
+   const n=r.packed[i]||1
+   counts[id]+=n;units+=n;s.stock[id]+=n*(1+z+s.loop)
+  })
+  const pay=Math.round((r.kills*(1+z)+r.cargo.length*2)*(1+s.loop))
+  const bonus=r.clear?Math.round(100*zones[z][2]*(1+s.loop)):0
+  s.cash+=pay+bonus
+  if(r.clear){
+   if(s.mod<0)s.mod=z
+   s.progress[z]=0;s.delivered[z]=0
+   if(z===5)s.won=true
+   else{s.open=Math.max(z+1,s.open);s.stage=z+1}
+  }
+  this.r=null
+  return {...r,units,counts,pay,bonus}
+ }
+}
+if(typeof module!=='undefined')module.exports={Game,fresh,zones,types,upgrades}
+
+</script><script>
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+ctx.imageSmoothingEnabled=false
+const sheet=new Image()
+sheet.src='data:image/png;base64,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'
+const ink='#17152b',steel='#474968',edge='#797c98',gold='#ffd261',aqua='#69ffde'
+const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function disk(x,y,r,c){
+ for(let i=-r;i<=r;i++){const w=Math.round(Math.sqrt(r*r-i*i));rect(x-w,y+i,2*w+1,1,c)}
+}
+function line(x,y,X,Y,c,width=1){
+ ctx.strokeStyle=c;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke()
+}
+function ring(x,y,r,c){
+ ctx.strokeStyle=c;ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke()
+}
+function sprite(id,x,y,k=1,flip=false,squash=0){
+ if(!sheet.naturalWidth)return
+ ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(flip?-1:1,1)
+ const h=18*k-squash
+ ctx.drawImage(sheet,id%4*17,Math.floor(id/4)*18,17,18,-Math.round(8*k),9*k-h,Math.round(17*k),h)
+ ctx.restore()
+}
+function rand(i){const n=Math.sin(i*53.78+7)*19321;return n-Math.floor(n)}
+function beam(x,y,w,h){
+ rect(x,y,w,h,ink);rect(x+2,y+2,w-4,h-5,steel);rect(x+2,y+2,w-4,2,edge)
+}
+function tape(x,y,w){
+ rect(x,y,w,6,ink)
+ for(let j=0;j<6;j++)for(let i=0;i<w-8;i+=10)rect(x+i+5-j,y+j,5,1,gold)
+}
+function sky(t,z){
+ const g=ctx.createLinearGradient(0,28,0,159)
+ ;['#382853','#86518a','#ee817a','#ffb066','#ffde89'].forEach((c,i)=>g.addColorStop(i/4,c))
+ ctx.fillStyle=g;ctx.fillRect(0,0,480,270)
+ disk(197,91,31,'#ffab71');disk(197,91,26,'#ffe9a0')
+ for(let i=0;i<44;i++){
+  const x=(rand(i)*372+t*(1+i%3))%372-60,y=42+Math.floor(rand(i+110)*84)
+  rect(x,y,9+Math.floor(rand(i+72)*46),1+i%3,y<79?'#ae669088':'#ffb681aa')
+ }
+ for(let j=0;j<2;j++)for(let i=0;i<26;i++){
+  const x=i*14-5,y=147+j*21-Math.floor(rand(i+80*j)*38),c=j?'#433455':'#9b5370'
+  rect(x,y,16,75,c);rect(x+4,y-6,7,6,c);rect(x+6,y-12,1,8,c)
+  for(let k=0;k<4;k++)rect(x+2+k*3,y+3,1,4,rand(i+k)>.5?'#ffbe70':c)
+ }
+ for(const x of [11,133,257,274]){
+  const h=x===133?107:85
+  for(let i=0;i<7;i++)disk(x+4+i*3,h-5-i*5+Math.round(2*Math.sin(i+t)),3+i,'#49325390')
+  rect(x,h,10,80,'#322846');rect(x-2,h,14,4,ink)
+  for(let i=1;i<5;i++)rect(x,h+i*9,10,3,'#be5763')
+ }
+ for(let i=0;i<307;i++){
+  rect(i,89+Math.sin(i/43)*15,1,1,ink)
+  if(i%17===0)rect(i,90+Math.sin(i/43)*15,2,3,gold)
+ }
+ rect(0,175,480,95,ink)
+ if(z>=1){
+  beam(81,136,33,44)
+  for(let i=0;i<z+1;i++)rect(85+i*4,141,3,20,zones[i][4])
+  tape(85,166,25)
+ }
+ if(z>=2){
+  beam(100,123,88,11);beam(92,123,12,13)
+  for(let i=0;i<z;i++)rect(107+i*15,126,9,4,i===Math.floor(t*3)%z?aqua:edge)
+ }
+ if(z>=3){
+  beam(142,141,38,39);disk(161,159,14,ink);disk(161,159,10,zones[z][5])
+  for(let i=0;i<4;i++)rect(159+8*Math.cos(i*1.57+t),157+8*Math.sin(i*1.57+t),4,4,gold)
+ }
+ for(let i=0;i<15;i++){rect(i*21,154,2,22,ink);rect(i*21,154,3,1,gold)}
+ rect(0,157,320,2,ink)
+ rect(0,196,320,8,edge);rect(0,199,320,9,steel)
+ for(let i=0;i<320;i+=23)rect(i,198,2,10,ink)
+ for(let i=0;i<80;i++)rect(rand(i)*293,210+rand(i+11)*54,i%9+1,1,steel)
+ if(z)rect(0,30,320,165,zones[z][5]+'30')
+}
+function machine(t,z,busy){
+ // 进料口、飞轮和传送带共用时间轴，运行时同步加速。
+ beam(188,116,78,76);beam(198,106,57,12);tape(202,109,49)
+ for(let i=0;i<3;i++){
+  beam(203+i*17,92,12,16);rect(206+i*17,95,6,10,i===Math.floor(t*3)%3?gold:'#ab5559')
+ }
+ beam(247,132,28,62);beam(255,166,26,29)
+ rect(194,123,49,64,'#c7573d');rect(195,123,47,5,gold)
+ rect(195,128,47,10,'#fb953a');rect(199,131,9,3,ink);rect(228,131,9,3,ink)
+ beam(184,142,58,49);rect(189,146,48,39,ink)
+ for(let i=0;i<7;i++){
+  const d=Math.round(3*Math.sin(t*5+i))
+  rect(191+i*6,147,4,7+d,edge);rect(191+i*6,177+d,4,6-d,edge)
+ }
+ rect(193,158,40,14,'#274354')
+ for(let i=0;i<6;i++)rect(196+i*6,160,3,10,busy?aqua:'#31abac')
+ disk(260,151,11,ink);disk(260,151,9,edge);disk(260,151,7,steel)
+ for(let i=0;i<4;i++)rect(259+5*Math.sin(t+i*1.57),150+5*Math.cos(t+i*1.57),3,3,ink)
+ for(let i=0;i<3;i++)rect(260,171+i*5,15,2,ink)
+ beam(-4,181,228,16)
+ for(let x=1;x<220;x+=12){disk(x,189,4,ink);disk(x,189,2,edge)}
+ for(let i=0;i<22;i++)rect(i*10+t*15%10,182,8,2,'#b4b3c5')
+ for(let i=0;i<4;i++){
+  const x=(i*57+t*15)%228-14
+  sprite(1+(z+i)%(z+1),x,170,1.25,false,Math.round(Math.sin(t*4+i)))
+  rect(x-12,172,25,9,'#9f4738');rect(x-12,172,25,2,gold)
+  for(let j=0;j<3;j++)rect(x-10+j*8,175,5,4,'#f39637')
+ }
+ sprite(0,61,182,2,false,Math.floor(Math.sin(t*3)*1.2))
+ beam(65,177,28,12);rect(68,180,21,3,aqua);tape(38,201,58)
+}
+const particles=[]
+function effect(type,e,d){
+ const color=type==='hurt'?'#ff6177':type==='boom'?zones[e.kind][4]:type==='break'?gold:type==='kill'?zones[e.id][4]:aqua
+ if(type==='arc')particles.push({x:e.x,y:e.y,d:{x:d.x,y:d.y},color,life:.14})
+ if(type==='boom')particles.push({x:e.x,y:e.y,wave:true,color,life:.26})
+ const count=type==='break'?13:type==='kill'?7:type==='burst'?24:type==='hurt'?9:0
+ for(let i=0;i<count;i++)particles.push({x:e.x,y:e.y,color,a:Math.random()*TAU,v:30+Math.random()*60,life:.15+Math.random()*.22})
+}
+function floor(z,t){
+ const shade=zones[z][5]
+ rect(0,0,480,270,'#191b30')
+ for(let i=0;i<240;i++){
+  const x=i%20*24,y=Math.floor(i/20)*24
+  rect(x,y,23,23,rand(i)>.5?'#26283e':'#24263a')
+  rect(x+2,y+2,1,1,'#434563')
+  if(rand(i+47)>.8)rect(x+7,y+10,7,1,ink)
+  if(i%13===0)rect(x+5,y+2,6,2,shade+'66')
+ }
+ for(const y of [29,243]){
+  rect(0,y,480,4,shade)
+  for(let x=0;x<480;x+=30)rect(x,y,16,2,zones[z][4])
+ }
+ for(let i=0;i<24;i++)rect(rand(i)*480,242-(rand(i+3)*200+t*9)%209,1,2,shade)
+ ctx.fillStyle=shade+'28';ctx.textAlign='center';ctx.font='bold 70px monospace';ctx.fillText('0'+(z+1),240,163)
+}
+function field(g,t,dt){
+ const r=g.r
+ floor(r.z,t);districtArt(r.z,t);warningArt(r)
+ ring(r.x,r.y,g.stat(4),r.cargo.length<g.stat(5)?'#60ffdc55':'#ffbf4255')
+ for(const d of r.drops){
+  if(d.units===3)ring(d.x,d.y,6,gold)
+  rect(d.x-3,d.y-3,7,7,ink);rect(d.x-2,d.y-2,5,5,zones[d.id][4]);rect(d.x-1,d.y-1,2,2,'white')
+ }
+ for(const e of r.enemies){
+  const k=e.boss?2.7:1,f=Math.sin(t*10+e.phase)
+  rect(e.x-e.size,e.y+5,e.size*2,4,'#10112499')
+  if(e.boss)ring(e.x,e.y,e.size+2,'#ff7585')
+  if(e.flash>0)ctx.filter='brightness(240%)'
+  sprite(1+e.id,e.x,e.y+f,k,e.x>r.x,Math.round(1.5*f));ctx.filter='none'
+  if(e.boss)bossArt(e,t)
+  if(e.armor){
+   rect(e.x-7,e.y-10,15,3,ink);rect(e.x-6,e.y-10,13,2,gold)
+   rect(e.x-2,e.y-9,5,3,gold)
+  }
+  if(e.slow>0)ring(e.x,e.y,9,aqua)
+ }
+ for(const b of r.shots){
+  const c=b.kind<0?gold:zones[b.kind][4]
+  line(b.x,b.y,b.x-Math.cos(b.a)*7,b.y-Math.sin(b.a)*7,c,b.kind<0?2:5)
+  rect(b.x-1,b.y-1,3,3,'white')
+ }
+ for(let i=0;i<g.stat(10);i++){
+  const p=g.drone(i);rect(p.x-4,p.y-3,9,6,steel);rect(p.x-3,p.y-1,7,2,aqua)
+ }
+ if(r.hurt<=0||Math.sin(t*32)>0)sprite(0,r.x,r.y,1.25,Math.cos(r.aim)<0,Math.round(Math.sin(t*10)))
+ const p={x:r.x,y:r.y};move(p,r.aim,15)
+ line(r.x,r.y+3,p.x,p.y,ink,6);line(r.x,r.y+2,p.x,p.y,aqua,2)
+ for(const h of r.hazards){disk(h.x,h.y,4,'#f3416b');disk(h.x,h.y,2,'#ffefbf')}
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];p.life-=dt
+  if(p.life<=0){particles.splice(i,1);continue}
+  if(g.s.calm)continue
+  if(p.d)line(p.x,p.y,p.d.x,p.d.y,aqua,2)
+  else if(p.wave)ring(p.x,p.y,Math.round((.27-p.life)*176),p.color)
+  else{move(p,p.a,p.v*dt);rect(p.x,p.y,2,2,p.color)}
+ }
+ if(r.hurt>1&&!g.s.calm)rect(0,0,480,270,'#f3485728')
+}
+function warningArt(r){
+ for(const w of r.warnings){
+  const c=w.fired?'#ffdf92':'#ff587d'
+  if(w.strip){
+   const x=w.vertical?w.x-w.radius:0,y=w.vertical?30:w.y-w.radius
+   rect(x,y,w.vertical?34:480,w.vertical?213:34,c+'55')
+   for(const j of [0,33]){
+    if(w.vertical)rect(x+j,y,1,213,c)
+    else rect(x,y+j,480,1,c)
+   }
+  }else{
+   disk(w.x,w.y,w.radius,c+'36');ring(w.x,w.y,w.radius,c)
+   ring(w.x,w.y,w.radius*(1-clamp(w.delay/1.75,0,1)),c)
+  }
+ }
+}
+// 场地装饰保留低对比度，红色留给敌方攻击和危险预警。
+function districtArt(z,t){
+ const shade=zones[z][5]
+ for(const x of [0,465]){
+  for(let y=35;y<244;y+=28){
+   rect(x,y,15,26,'#191932');rect(x+3,y,8,24,shade+'55')
+   rect(x+4,y+3,6,2,zones[z][4]+'aa')
+  }
+ }
+ for(const x of [54,367]){
+  for(const y of [60,183]){
+   if(z===0){
+    rect(x,y,55,27,'#152437');rect(x+2,y+2,51,23,'#1d3740')
+    for(let i=0;i<10;i++)rect(x+4+i*5,y+2,2,23,'#2b4150')
+    for(let i=0;i<4;i++)ring(x+8+i*12,y+11+Math.sin(i+t)*5,2,'#366359')
+   }
+   if(z===1){
+    for(let i=0;i<5;i++){
+     const h=12+Math.round(rand(x+i)*18)
+     for(let j=0;j<h;j++){
+      const w=Math.min(j,6,h+2-j)
+      rect(x+10*i-w,y+26-h+j,w,1,'#45355f')
+      rect(x+10*i,y+26-h+j,w,1,'#312853')
+     }
+    }
+   }
+   if(z===3||z===4){
+    for(let i=0;i<4;i++){
+     const color=z===3?'#9d463e80':'#2a778680'
+     rect(x+10*i,y,7,27,'#151b2c')
+     rect(x+10*i+1,y+5+Math.sin(t*3+i)*4,5,16,color)
+    }
+   }
+  }
+ }
+ if(z===2)for(const y of [65,180]){
+  for(let i=0;i<480;i+=14)rect(i,y-4,6,36,'#363146')
+  for(const j of [0,23]){
+   rect(0,y+j,480,5,'#19182c');rect(0,y+j,480,2,'#46526b')
+  }
+ }
+ if(z===4||z===5)for(let i=0;i<3;i++){
+  const rad=52+i*30
+  ring(240,135,rad,shade+'66')
+  for(let j=0;j<8;j++){
+   const a=j*TAU/8+t*(i%2?-.22:.15)
+   rect(238+rad*Math.cos(a),133+rad*Math.sin(a),5,5,shade+'99')
+  }
+ }
+}
+function bossArt(e,t){
+ const x=e.x,y=e.y,c=zones[e.id][4]
+ if(e.id===0){
+  rect(x-11,y-23,22,5,gold)
+  for(let i=-1;i<2;i++)rect(x-10+8*i+8,y-28,4,6,gold)
+  rect(x-2,y-23,4,4,'#ff5570')
+ }
+ if(e.id===1||e.id===5){
+  for(let j=0;j<5;j++){
+   const a=t*1.6+j*TAU/5
+   const dx=x+Math.cos(a)*28,dy=y+Math.sin(a)*26
+   disk(dx,dy,4,ink);disk(dx,dy,3,c);rect(dx-1,dy-1,2,2,'white')
+  }
+ }
+ if(e.id===2||e.id===4){
+  for(const sign of [-1,1]){
+   const dx=x+sign*21
+   beam(dx-6,y-15,13,27)
+   for(let j=0;j<3;j++)rect(dx-3,y-11+7*j,7,4,c)
+  }
+ }
+ if(e.id===3){
+  for(let i=-2;i<=2;i++){
+   const h=8+Math.round(Math.sin(t*8+i)*5)
+   rect(x+6*i-2,y-13-h,4,h,'#ff6b32')
+   rect(x+6*i-2,y-13-h,4,3,gold)
+  }
+ }
+ if(e.rage)ring(x,y,26+Math.sin(t*6)*2,'#ff476d')
+}
+
+</script><script>
+// 仅接收当前版本的数值和布尔字段，避免把外部文本带入界面。
+function validated(raw){
+ const api=typeof module==='undefined'?{fresh,zones,mods,orders,upgrades}:{...require('./game'),...require('./contracts')}
+ const data=JSON.parse(raw),model=api.fresh()
+ const validNum=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max
+ for(const [field,value] of Object.entries(model)){
+  const n=data[field]
+  if(Array.isArray(value)){
+   if(!Array.isArray(n)||n.length!==value.length||!n.every(x=>validNum(x)))throw Error(field)
+  }else if(typeof value==='boolean'){
+   if(typeof n!=='boolean')throw Error(field)
+  }else if(!(field==='mod'&&n===-1)&&!validNum(n))throw Error(field)
+  model[field]=n
+ }
+ if(model.stage>model.open||model.open>=api.zones.length||model.mod>=api.mods.length||model.loop>99)throw Error('区域')
+ if(model.won&&model.open!==5)throw Error('结局')
+ if(!model.loop&&!model.won&&model.mod>=model.open)throw Error('核心')
+ if(model.lv.some((n,i)=>n>api.upgrades[i][3]))throw Error('等级')
+ if(model.progress.some((n,i)=>n>api.zones[i][3])||model.delivered.some((n,i)=>n>api.orders[i]))throw Error('订单')
+ return model
+}
+function downloadSave(){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}))
+ const link=document.createElement('a')
+ link.href=url;link.download='怪物回收公司-第'+(s.loop+1)+'周目-'+s.runs+'班.json'
+ link.click();setTimeout(()=>URL.revokeObjectURL(url),1500)
+}
+let imported
+function selectSave(){
+ const picker=document.createElement('input')
+ picker.type='file';picker.accept='.json'
+ picker.onchange=async()=>{
+  const file=picker.files[0]
+  if(!file)return
+  try{
+   if(file.size>100000)throw Error()
+   const data=validated(await file.text())
+   if(g.r||modal.hidden)return
+   imported=data
+   show('替换当前存档？','<p>将恢复第 '+(data.loop+1)+' 周目 · '+zones[data.stage][0]+'，累计出勤 '+data.runs+' 次。请先导出需要保留的旧进度。</p>',btn('options','取消')+btn('restore','确认导入','primary'))
+  }catch{toast('存档格式不正确，当前进度已保留。')}
+ }
+ picker.click()
+}
+if(typeof module!=='undefined')module.exports=validated
+
+</script><script>
+const $=s=>document.querySelector(s),modal=$('#modal'),hud=$('#hud'),key='mrc.save.1'
+const num=n=>n.toLocaleString('en-US'), money=n=>'◈ '+num(n)
+let failed=false,protectedSave=false
+function read(){
+ try{
+  const s=localStorage.getItem(key)
+  if(!s)return fresh()
+  return validated(s)
+ }catch{failed=true;protectedSave=true;return fresh()}
+}
+const g=new Game(read(),eventFx),s=g.s
+function save(){
+ if(protectedSave)return
+ try{localStorage.setItem(key,JSON.stringify(s))}
+ catch{if(!failed)toast('浏览器禁止存档，本次进度仅在当前页面保留');failed=true}
+}
+let noticeTime=0,audio,lastTone=0,beat=0
+function toast(text,seconds=1.6){
+ $('#notice').hidden=false;$('#notice').textContent=text;noticeTime=seconds
+}
+function tone(freq,end,dur=.08,vol=.035,wave='square'){
+ if(!audio||s.muted)return
+ const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain()
+ o.type=wave;o.frequency.value=freq;o.frequency.exponentialRampToValueAtTime(end,t+dur)
+ v.gain.value=vol;v.gain.exponentialRampToValueAtTime(.0001,t+dur)
+ o.connect(v).connect(audio.destination);o.start();o.stop(t+dur)
+}
+function eventFx(type,e,d){
+ effect(type,e,d)
+ if(type==='fire'&&clock-lastTone>.1){tone(360,80,.055,.018);lastTone=clock}
+ if(type==='pick'&&e.id===g.r.z&&g.r.local+s.delivered[e.id]>=orders[e.id]&&g.r.local+s.delivered[e.id]-(e.units||1)<orders[e.id])toast('本区材料已够，留在货舱可完成订单',1.25)
+ if(type==='pick')tone(680,1180,.08,.018,'sine')
+ if(type==='break')tone(1250,2400,.12,.028,'sine')
+ if(type==='alt')tone(180,40,.23,.08,'sawtooth')
+ if(type==='hurt')tone(110,22,.25,.07)
+ if(type==='burst'){tone(330,1320,.45);toast('超载！双倍射速 · 额外双弹道',1)}
+ if(type==='rage'){tone(95,540,.44);toast('首领暴走！护盾持续 1 秒，注意交叉弹幕',1.25)}
+ if(type==='boss'){tone(220,55,.66);toast(zones[g.r.z][1]+' 出现！小心红色弹幕')}
+}
+function music(){
+ if(s.muted||!audio||clock<beat)return
+ const n=Math.floor(clock*4)%16
+ const f=[110,0,165,220,0,165,247,0,98,0,147,220,196,147,0,123][n]
+ if(f)tone(f,f,.22,.023,'triangle')
+ if(n%4===0)tone(98,36,.16,.05,'sine')
+ beat=(Math.floor(clock*4)+1)/4
+}
+let tab=0,clock=0,autosave=0,stamp=0,belt=0,frame=0
+const hints=[
+ '脉冲枪自动瞄准最近的怪物。按住左键可以手动集火，贴近目标让多发子弹同时命中。',
+ '靠近残骸自动吸取。货舱满了也能继续战斗，发射回收弹就能腾出空间。',
+ '工厂在出勤期间也会加工。积压多就扩建传送带，原料不足时优先提高售价。'
+]
+const icons=['➤','↯','⋙','✚','◎','▦','◷','✸','⚙','▥','✦','♲']
+function btn(action,label,cls=''){return '<button class="'+cls+'" data-do="'+action+'">'+label+'</button>'}
+function cards(){
+ $('nav').innerHTML=['武器','装备','工厂'].map((n,i)=>btn('tab'+i,n,i===tab?'active':'')).join('')
+ $('#cards').innerHTML=upgrades.map(([name,desc,,max,fn],i)=>{
+  if(Math.floor(i/4)!==tab)return ''
+  const l=s.lv[i],next=l===max?'满级':' → '+Number(fn(l+1).toFixed(2))
+  return btn('buy'+i,'<span class="icon" style="--ink:'+zones[i%6][4]+'">'+icons[i]+'</span><div><b>'+name+'</b> <i>Lv.'+l+'</i><small>'+desc+' '+Number(fn(l).toFixed(2))+next+'</small></div><span class="price" id="price'+i+'"></span>','row')
+ }).join('')
+ $('#detail').innerHTML=hints[tab]+btn('mods','核心改装　·　'+(s.mod<0?'击败首领解锁':mods[s.mod][0]))
+ economy()
+}
+function economy(){
+ $('#wallet').textContent=money(s.cash)
+ const stock=s.stock.reduce((a,b)=>a+b,0)
+ $('#factory').innerHTML='<div class="line"><span><strong>●</strong>　回收车间</span><span>待加工　'+num(stock)+' 件</span><span class="gold">'+g.stat(9)+' 件 / 秒</span>'+btn('line','生产明细')+'</div><small>累计销售 '+money(s.sales)+'　·　精炼售价 '+g.stat(8)+'%　·　出勤 '+s.runs+' 次</small>'
+ for(let i=tab*4;i<tab*4+4;i++){
+  const p=$('#price'+i),cost=g.cost(i)
+  p.textContent=cost===Infinity?'MAX':money(cost)
+  p.classList.toggle('can',s.cash>=cost)
+ }
+}
+function base(){
+ modal.hidden=true;hud.hidden=true;$('#base').hidden=false
+ const z=s.stage,q=zones[z],remaining=q[3]-s.progress[z]
+ $('#mission').innerHTML='<small>SECTOR　0'+(z+1)+'　/　06　·　第 '+(s.loop+1)+' 周目</small><h1>'+q[0]+'</h1><p>'+'击倒 '+s.progress[z]+'/'+q[3]+'　·　'+types[z][0]+' '+s.delivered[z]+'/'+orders[z]+'<br>'+(!remaining&&s.delivered[z]>=orders[z]?'首领已现身':'完成双目标迎战')+'　'+q[1]+'</p>'
+ sky(clock,s.stage);machine(belt,s.stage,s.stock.some(Boolean));cards();save()
+}
+function show(title,content,actions){
+ modal.innerHTML='<div class="box"><h2>'+title+'</h2>'+content+'<div class="line">'+actions+'</div></div>'
+ modal.hidden=false
+}
+function guide(start=false){
+ show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。按 Q 轮换材料，右键或空格发射选中材料，留到回厂则能卖钱。用回收弹打碎金色护甲，掉落三倍压缩材料。</p><p><strong>03　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀和本区材料双目标跨局累计，达标召唤首领。首领血量每局重置。</p><p><strong>04　扩建</strong>　赚到的货款可升级武器、装备和工厂。击败六区首领，清除母巢。按 Esc 暂停。</p>',btn('book','材料图鉴')+btn(start?'launch':'back',start?'开始第一次出勤 ▶':'返回','primary'))
+}
+function report(r){
+ const win=r.clear&&r.z===5
+ const detail=r.counts.map((n,i)=>n?'<span style="white-space:nowrap">'+types[i][0]+' × '+n+'</span>':'').filter(Boolean).join('　')
+ const reason=r.clear?'区域净化完成':r.hp<=0?'耐久耗尽 · 安全撤离':r.time<=0?'本班结束':'提前返厂'
+ const msg=r.clear?(win?'母巢已关闭。你把最后一枚星核装上了回收车，整座城市的灯再次亮了起来。':'新区域已开放 · '+zones[r.z+1][0]):r.boss?'首领血量重置，材料达标可直接再战。':'还需击倒 '+(r.quota-s.progress[r.z])+' 只，回收 '+(orders[r.z]-s.delivered[r.z])+' 份'+types[r.z][0]+'。'
+ show(win?'★ 全区净化 · 第 '+(s.loop+1)+' 周目通关':reason,
+ '<p>'+msg+(r.clear?'<br><strong>核心已解锁 · '+mods[r.z][0]+'</strong>　可在车间切换。':'')+'</p><div class="report">击倒 '+r.kills+'　·　最高连击 '+r.peak+'　·　消耗弹药 '+r.spent+'<br>带回 '+r.cargo.length+' 箱 / '+r.units+' 份　'+(detail||'靠近残骸即可回收')+'<br>入库加工 '+r.units*(r.z+1+s.loop)+' 件原料（区域倍率 ×'+(r.z+1+s.loop)+'）</div><div class="line">出勤报酬 <em>'+money(r.pay)+'</em>首领奖金 <em>'+money(r.bonus)+'</em></div><p>工厂将持续加工库存，销售收入另计。</p>',
+ btn('map','区域地图')+btn('back','返回车间升级 ▶','primary'))
+}
+function map(){
+ show('区域地图 · 第 '+(s.loop+1)+' 周目',zones.map(([name,boss,,q],i)=>'<button class="row '+(i===s.stage?'active':'')+'" data-do="zone'+i+'" '+(i>s.open?'disabled':'')+'><span>0'+(i+1)+'　'+name+'</span><span>'+boss+'</span><span>'+(i>s.open?'未开放':i<s.open||s.won?'✓ 可重访':s.progress[i]+' / '+q)+'</span></button>').join(''),
+ btn('back','返回')+(s.won&&s.loop<99?btn('loop','开启下一周目','primary'):''))
+}
+const keys=new Set()
+let aim=null,right=false
+function release(){keys.clear();aim=null;right=false}
+function start(){
+ frame=0
+ release();particles.length=0;noticeTime=0;s.help=true;save();g.start()
+ $('#base').hidden=true;modal.hidden=true;hud.hidden=false
+ toast(districts[s.stage].join(' · ')+(s.stage?'　金甲怪用回收弹破甲 ×3':''),3.5)
+ hud.innerHTML='<div class="bar"><div id="health"></div><div id="goal"></div><div id="heat"></div><em id="timer"></em>'+btn('pause','Ⅱ')+'</div><div id="boss"></div><div class="bar bottom"><div id="bag"></div><div id="ammo"></div><div id="stats"></div>'+btn('return','返厂')+'</div>'
+ updateHud()
+}
+function updateHud(){
+ const r=g.r,q=zones[r.z],id=r.cargo.at(-1)
+ const meter=(a,b)=>'<meter min="0" max="'+b+'" value="'+a+'"></meter>'
+ $('#health').innerHTML='耐久 '+r.hp+' / '+g.stat(3)+meter(r.hp,g.stat(3))
+ $('#goal').innerHTML=r.boss?(r.boss.guard>0?'护盾中 · ':r.boss.rage?'暴走 · ':'')+q[1]+meter(r.boss.hp,r.boss.max):'击倒 '+Math.min(r.quota,s.progress[r.z]+r.kills)+' / '+r.quota+'<br>'+types[r.z][0]+' '+Math.min(orders[r.z],s.delivered[r.z]+r.local)+' / '+orders[r.z]
+ $('#heat').innerHTML=(r.burst>0?'超载 '+r.burst.toFixed(1)+'s':'超载充能')+meter(r.burst>0?r.burst*25:r.heat,100)
+ $('#timer').textContent=Math.ceil(r.time)+' 秒'
+ $('#bag').style.color=r.cargo.length===g.stat(5)?gold:''
+ $('#bag').innerHTML='货舱 '+r.cargo.length+' / '+g.stat(5)+(r.cargo.length===g.stat(5)?' · 满':'')+meter(r.cargo.length,g.stat(5))
+ $('#ammo').innerHTML=id==null?'靠近残骸吸取':'<em>'+types[id][0]+(r.packed.at(-1)===3?' ×3':'')+' · '+types[id][1]+'</em>　右键 / 空格　Q 切换'
+ $('#stats').textContent='击倒 '+r.kills+'　'+(r.combo>0?r.chain+' 连击':'')
+}
+function pause(){
+ release()
+ show('暂停出勤','<p>移动 WASD　·　左键瞄准　·　空格发射回收弹</p>',btn('return','提前返厂')+btn('resume','继续出勤','primary'))
+}
+function finish(r){
+ noticeTime=0;release();save();base();report(r);tone(370,740,.38)
+}
+function linePanel(){
+ show('生产明细 · 自动加工','<p>每秒处理 '+g.stat(9)+' 件原料，按表格顺序加工。出勤时继续运转。</p><div id="ledger"></div>',btn('back','返回'))
+ ledger()
+}
+function ledger(){
+ const panel=$('#ledger')
+ if(!panel||modal.hidden)return
+ panel.innerHTML=types.map(([name,,v],i)=>'<div class="line"><span style="color:'+zones[i][4]+'">'+name+' → '+products[i]+'</span>库存 '+s.stock[i]+'　已售 '+s.crafted[i]+'<em>'+money(Math.round(6*v*g.stat(8)/100))+' / 件</em></div>').join('')
+}
+function options(){
+ show('设置与记录','<p>总击倒 '+num(s.kills)+'　·　最佳连击 '+s.best+'　·　出勤 '+s.runs+' 次</p><p>自动保存到当前浏览器。关卡中关闭页面会丢失本班收获。</p>',btn('mute',s.muted?'开启声音':'关闭声音')+btn('calm',s.calm?'恢复特效':'减少特效')+btn('export','导出')+btn('import','导入')+btn('reset','重置存档')+btn('back','返回','primary'))
+}
+function act(a){
+ if(!audio&&window.AudioContext){try{audio=new AudioContext()}catch{audio=null}}
+ if(audio?.state==='suspended')audio.resume()
+ tone(590,770)
+ if(a.startsWith('buy')){
+  const i=+a.slice(3)
+  if(!g.buy(i))return toast(g.cost(i)===Infinity?'已满级':'还差 '+money(g.cost(i)-s.cash))
+  cards();save();tone(520,1200,.24);return
+ }
+ if(a.startsWith('chip')){s.mod=+a.slice(4);base();return}
+ if(a.startsWith('tab')){tab=+a.slice(3);cards();return}
+ if(a.startsWith('zone')){s.stage=+a.slice(4);base();return}
+ switch(a){
+ case 'back':base();break
+ case 'map':map();break
+ case 'mods':show('核心改装 · 选择一枚装备','<div id="modlist">'+mods.map(([name,info],i)=>
+  '<button data-do="chip'+i+'" class="row '+(s.mod===i?'active':'')+'" '+(!s.loop&&!s.won&&i>=s.open?'disabled':'')+'><div>'+name+'　·　'+zones[i][1]+'<small>'+info+'</small></div></button>').join('')+'</div><small>击败对应首领后解锁。核心加成在基础属性之外计算。</small>',btn('back','返回'));break
+ case 'line':linePanel();break
+ case 'options':options();break
+ case 'mute':s.muted=!s.muted;save();options();break
+ case 'calm':s.calm=!s.calm;save();options();break
+ case 'guide':guide();break
+ case 'book':show('材料图鉴',types.map(([n,f],i)=>'<div class="line"><span style="color:'+zones[i][4]+'">'+n+'</span>'+f+'<em>单价 '+money(Math.round(types[i][2]*6*g.stat(8)/100))+'</em></div>').join(''),btn('guide','返回手册'));break
+ case 'go':s.help?start():guide(true);break
+ case 'launch':start();break
+ case 'pause':pause();break
+ case 'resume':modal.hidden=true;break
+ case 'return':finish(g.finish());break
+ case 'loop':show('开启下一周目？','<p>保留资金、库存与全部强化，重置区域进度。敌人生命每周目提高 52%（第六周目封顶），出勤报酬与原料产出提升。</p>',btn('map','取消')+btn('again','开始挑战','primary'));break
+ case 'again':s.loop++;s.won=false;s.stage=s.open=0;s.progress.fill(0);s.delivered.fill(0);base();break
+ case 'reset':show('清除所有进度？','<p>此操作无法撤销。</p>',btn('erase','确认清除')+btn('options','取消','primary'));break
+ case 'export':downloadSave();break
+ case 'import':selectSave();break
+ case 'restore':protectedSave=failed=false;Object.assign(s,imported);g.line=0;tab=0;base();break
+ case 'erase':protectedSave=failed=false;Object.assign(s,fresh());g.line=0;tab=0;base();break
+ }
+}
+document.onclick=e=>{const b=e.target.closest('button');if(b){b.blur();act(b.dataset.do)}}
+document.onkeydown=e=>{
+ if(e.code==='Escape'&&!e.repeat){
+  if(g.r)modal.hidden?pause():act('resume')
+  else if(!modal.hidden)base()
+ }
+ if(!g.r||!modal.hidden)return
+ if(!e.repeat&&e.code==='KeyQ'){
+  const bag=g.r.cargo,id=bag.at(-1),idx=bag.findIndex(i=>i!==id)
+  if(idx>=0){bag.push(...bag.splice(0,idx+1));g.r.packed.push(...g.r.packed.splice(0,idx+1))}
+  updateHud()
+ }
+ if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
+ if(e.code==='Space'&&!e.repeat)g.special()
+ keys.add(e.code)
+}
+document.onkeyup=e=>keys.delete(e.code)
+function pointer(e){
+ const b=canvas.getBoundingClientRect()
+ return {x:(e.clientX-b.left)*480/b.width,y:(e.clientY-b.top)*270/b.height}
+}
+hud.oncontextmenu=e=>e.preventDefault()
+hud.onpointerdown=e=>{
+ if(e.target.closest('button'))return
+ hud.setPointerCapture(e.pointerId);aim=pointer(e);right=e.button===2
+ if(right&&g.r){g.r.aim=angle(g.r,aim);g.special()}
+}
+hud.onpointermove=e=>{if(aim)aim=pointer(e)}
+hud.onpointerup=hud.onpointercancel=()=>{aim=null;right=false}
+window.onblur=()=>{if(g.r&&modal.hidden)pause();save()}
+window.onpagehide=save
+function input(){
+ const down=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b))
+ return {x:down('D','Right')-down('A','Left'),y:down('S','Down')-down('W','Up'),aim,alt:right||keys.has('Space')}
+}
+function loop(now){
+ const dt=Math.min(.1,(now-stamp)/1000);stamp=now
+ if(noticeTime>0)noticeTime-=dt
+ if(noticeTime<=0)$('#notice').hidden=true
+ if(!g.r||modal.hidden){
+  clock+=dt;autosave+=dt
+  const sale=g.process(dt)
+  if(autosave>3){autosave=0;save()}
+  if(g.r){
+   music()
+   const count=Math.ceil(dt*60)
+   for(let i=0;i<count;i++){
+    const result=g.tick(dt/count,input())
+    if(result){finish(result);break}
+   }
+   if(g.r){field(g,clock,dt);if(frame%4===0||g.r.boss&&g.r.boss.cd===1.6)updateHud()}
+  }
+  if(!g.r){
+   const running=s.stock.some(Boolean)
+   belt+=dt*(running?3:1)
+   if(frame%2===0){sky(clock,s.stage);machine(belt,s.stage,running)}
+   if(sale){economy();ledger()}
+  }
+ }
+ frame++;requestAnimationFrame(loop)
+}
+base();if(failed)toast('原存档无法读取，已暂停覆盖。可在设置中导出或导入进度。',7)
+requestAnimationFrame(loop)
+
+</script>
+</html>
