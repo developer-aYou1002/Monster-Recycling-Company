@@ -106,10 +106,10 @@ function machine(t,z,busy){
 }
 const particles=[]
 function effect(type,e,d){
- const color=type==='hurt'?'#ff6177':type==='boom'?zones[e.kind][4]:type==='kill'?zones[e.id][4]:aqua
+ const color=type==='hurt'?'#ff6177':type==='boom'?zones[e.kind][4]:type==='break'?gold:type==='kill'?zones[e.id][4]:aqua
  if(type==='arc')particles.push({x:e.x,y:e.y,d:{x:d.x,y:d.y},color,life:.14})
  if(type==='boom')particles.push({x:e.x,y:e.y,wave:true,color,life:.26})
- const count=type==='kill'?7:type==='burst'?24:type==='hurt'?9:0
+ const count=type==='break'?13:type==='kill'?7:type==='burst'?24:type==='hurt'?9:0
  for(let i=0;i<count;i++)particles.push({x:e.x,y:e.y,color,a:Math.random()*TAU,v:30+Math.random()*60,life:.15+Math.random()*.22})
 }
 function floor(z,t){
@@ -134,6 +134,7 @@ function field(g,t,dt){
  floor(r.z,t);districtArt(r.z,t);warningArt(r)
  ring(r.x,r.y,g.stat(4),r.cargo.length<g.stat(5)?'#60ffdc55':'#ffbf4255')
  for(const d of r.drops){
+  if(d.units===3)ring(d.x,d.y,6,gold)
   rect(d.x-3,d.y-3,7,7,ink);rect(d.x-2,d.y-2,5,5,zones[d.id][4]);rect(d.x-1,d.y-1,2,2,'white')
  }
  for(const e of r.enemies){
@@ -143,6 +144,10 @@ function field(g,t,dt){
   if(e.flash>0)ctx.filter='brightness(240%)'
   sprite(1+e.id,e.x,e.y+f,k,e.x>r.x,Math.round(1.5*f));ctx.filter='none'
   if(e.boss)bossArt(e,t)
+  if(e.armor){
+   rect(e.x-7,e.y-10,15,3,ink);rect(e.x-6,e.y-10,13,2,gold)
+   rect(e.x-2,e.y-9,5,3,gold)
+  }
   if(e.slow>0)ring(e.x,e.y,9,aqua)
  }
  for(const b of r.shots){
