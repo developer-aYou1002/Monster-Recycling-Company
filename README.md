@@ -1,8 +1,30 @@
-# 怪物回收公司 1.9 · PC
+# 怪物回收公司 2.0 · PC
 
-[20.52 秒实机演示](preview/六区战斗与遗物工厂.mp4) · [全景车间](preview/factory19.png) · [三选一遗物](preview/draft19.png) · [鸣雷三件套](preview/thunder19.png) · [桌面构建与 SteamPipe](desktop/README.md) · [验收](验收.md)
+[29.92 秒双树与实战演示](preview/双树与桌面实战.mp4) · [标题画面](preview/title20.png) · [强化树](preview/upgrade20.png) · [技能树](preview/skills20.png) · [选区](preview/map20.png) · [工厂扩建](preview/plant20.png) · [Windows 测试](https://github.com/developer-aYou1002/Monster-Recycling-Company/actions/workflows/windows.yml)
 
-Windows x64 桌面包自带运行时，完整解压 `MRC-1.9-Win64.zip` 后打开 `MonsterRecyclingCompany.exe`。按 F11 或 Alt + Enter 切换全屏。旧版存档通过设置里的导出和导入迁移。完整 ZIP 单独交付，仓库提供[构建方法](desktop/README.md)。也可以下载仓库里的[离线网页](怪物回收公司.html)。
+[1.9 演示](preview/六区战斗与遗物工厂.mp4) · [全景车间](preview/factory19.png) · [三选一遗物](preview/draft19.png) · [鸣雷三件套](preview/thunder19.png) · [桌面构建与 SteamPipe](desktop/README.md) · [验收](验收.md)
+
+Windows x64 桌面包自带运行时，完整解压 `MRC-2.0-Win64.zip` 后打开 `MonsterRecyclingCompany.exe`。按 F11 或 Alt + Enter 切换全屏。1.9 桌面版沿用原存档路径。更早的网页版请在设置导出 JSON 后导入。完整 ZIP 单独交付，仓库提供[构建方法](desktop/README.md)。也可以下载仓库里的[离线网页](怪物回收公司.html)。
+
+[Windows 原生启动和重启读档测试已通过](https://github.com/developer-aYou1002/Monster-Recycling-Company/actions/runs/50646769598)。当前交付包未签名，Steam 客户端安装、覆盖层和审核尚未完成。
+
+## 第一班结束后
+
+用货款把脉冲枪升到 2 级，按 **K** 选择武器。想突入怪群就学霰炮的爆燃，想从远处清掉整排目标就选轨炮的宽轨。选定后按 **E** 施放，轨炮需要按住蓄力。换路线时点「重置本列」即可拿回该武器的全部点数。
+
+- **U 强化树**　火力、外勤、车间各一条路线。先升级根节点，再分别投资两侧，满足两项前置后可买底部设备。点选节点可对比数值、价格、欠款和前置。车间右侧的缩略树点击即购买。
+- **K 技能树**　脉冲枪每升 2 级、首次净化每个区域、每完成 6 层合约各获得 1 SP。每把武器选一侧路线，第一层花 1 点，第二层花 2 点。只有当前装配的主炮专精生效，搭配副武器、改装核心和随机遗物。
+- **方向键 / Enter / Esc**　选择相邻节点、确认购买或学习、返回车间。换装和重置使用独立按钮。
+
+| 主炮 | 左路 | 右路 |
+| --- | --- | --- |
+| 熔芯霰炮 | 爆燃 → 余震，落地二次引爆 | 滑步 → 急救，突进回血 |
+| 极光轨炮 | 宽轨 → 穿心，贯穿后排增伤 | 速充 → 反馈，满蓄命中补弹 |
+| 霜环投射器 | 寒潮 → 永冻，扩大冰场，结束时碎冰 | 碎晶 → 霜爆，加快脉冲，部署时破甲 |
+| 绯刃切割机 | 齿轮 → 绞杀，增加刀片和命中频率 | 偏转 → 熔铸，拦截敌弹换取弹药 |
+| 伏特工程炮 | 扩容 → 共振，增加连锁和短效塔 | 稳压 → 蓄电，扩大加速区，缩短冷却 |
+
+![技能树与武器演示](preview/skills20.png)
 
 ![六区与五种武器特效](preview/zones19.png)
 
