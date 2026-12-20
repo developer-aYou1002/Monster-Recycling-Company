@@ -58,3 +58,14 @@ meter::-webkit-meter-optimum-value{background:var(--color,#64f5cf)}
 #boss meter{width:100%;--color:#ff6587}
 #stats{font-size:1.18cqw}
 strong{color:#70fbdc}
+.row.active{background:#ffca55;color:#211a32}
+#mission p{line-height:1.65}
+#factory{padding:.8cqw 1.25cqw}
+#factory button{font-size:1.12cqw}
+#detail{display:flex;flex-direction:column;gap:.45cqw}
+#detail button{padding:.4cqw}
+#goal{font-size:1.18cqw}
+#notice{pointer-events:none}
+#modlist button{margin:.28cqw 0;height:4.6cqw}
+#modlist button small{font-size:1.08cqw}
+#modlist .active small{color:#48323c}

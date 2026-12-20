@@ -1,11 +1,12 @@
 'use strict'
+const rules=typeof module==='undefined'?{orders,demand,warningStep}:require('./contracts')
 const zones=[
- ['苔港堆场','胶王布丁',1,28,115,'#9dea69','#328b75'],
- ['紫晶矿井','回声翼兽',2.8,55,460,'#da98ff','#9266be'],
- ['沉铁车站','重装堡垒',7,80,1250,'#92eaff','#457aab'],
- ['熔炉禁区','熔岩巨像',16,110,3200,'#ff9952','#ac4953'],
- ['磁暴天台','雷云哨兵',33,145,7200,'#4dffee','#008ca2'],
- ['零号母巢','吞星核心',65,180,15000,'#ff78b2','#b33f86']
+ ['苔港堆场','胶王布丁',1,66,280,'#9dea69','#328b75'],
+ ['紫晶矿井','回声翼兽',4,135,1380,'#da98ff','#9266be'],
+ ['沉铁车站','重装堡垒',12,240,5400,'#92eaff','#457aab'],
+ ['熔炉禁区','熔岩巨像',31,360,16000,'#ff9952','#ac4953'],
+ ['磁暴天台','雷云哨兵',76,520,41000,'#4dffee','#008ca2'],
+ ['零号母巢','吞星核心',170,740,96000,'#ff78b2','#b33f86']
 ]
 const types=[
  ['凝胶','黏滞爆破',1,1,26],['音翼','扇形连射',1.3,.8,44],
@@ -27,7 +28,7 @@ const upgrades=[
  ['分拣机械臂','免费发射概率 %',180,6,n=>n*12]
 ]
 function fresh(){
- return {cash:0,lv:upgrades.map(()=>0),stage:0,open:0,progress:zones.map(()=>0),stock:types.map(()=>0),
+ return {cash:0,delivered:zones.map(()=>0),mod:-1,crafted:types.map(()=>0),lv:upgrades.map(()=>0),stage:0,open:0,progress:zones.map(()=>0),stock:types.map(()=>0),
   kills:0,runs:0,sales:0,loop:0,won:false,muted:false,calm:false,best:0,help:false}
 }
 const TAU=Math.PI*2, distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -47,7 +48,16 @@ class Game{
  constructor(save=fresh(),fx=()=>{}){
   this.s=save;this.fx=fx;this.line=0
  }
- stat(i){return +upgrades[i][4](this.s.lv[i]).toFixed(2)}
+ stat(i){
+  const m=this.s.mod,n=upgrades[i][4](this.s.lv[i])
+  if(m===0&&i===3)return n+3
+  if(m===2&&i===4)return n+18
+  if(m===2&&i===5)return Math.round(n*1.6)
+  if(m===4&&i===7)return n*2
+  if(m===4&&i===11)return n+25
+  if(m===5&&i===0)return +(n*1.5).toFixed(1)
+  return +n.toFixed(2)
+ }
  cost(i){
   const l=this.s.lv[i]
   return l>=upgrades[i][3]?Infinity:Math.round(upgrades[i][2]*([2,10].includes(i)?4:1.83)**l)
@@ -68,7 +78,7 @@ class Game{
    const i=q.findIndex(Boolean)
    if(i<0){this.line=0;break}
    const n=Math.min(Math.floor(this.line),q[i])
-   q[i]-=n;this.line-=n
+   q[i]-=n;this.line-=n;this.s.crafted[i]+=n
    total+=Math.round(types[i][2]*6*this.stat(8)/100)*n
   }
   this.s.cash+=total;this.s.sales+=total
@@ -78,7 +88,7 @@ class Game{
   const s=this.s,z=s.stage,zone=zones[z]
   this.r={x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
    enemies:[],shots:[],drops:[],hazards:[],cargo:[],kills:0,burst:0,heat:0,
-   spawn:0,gun:0,alt:0,hurt:0,drone:0,spent:0,peak:0,chain:0,combo:0,
+   spawn:0,gun:0,alt:0,hurt:0,drone:0,warnings:[],warnCD:4,local:0,salvos:0,spent:0,peak:0,chain:0,combo:0,
    power:zone[2]*1.52**s.loop,quota:zone[3],boss:null,clear:false,aim:0}
   for(let i=0;i<7;i++)this.spawn(i*TAU/7,86)
  }
@@ -96,14 +106,20 @@ class Game{
  }
  hurt(){
   const r=this.r
-  if(r.hurt>0)return
-  r.hp--;r.hurt=1.1;this.fx('hurt',r)
+  if(r.clear||r.hurt>0)return
+  r.hp--;r.hurt=this.s.mod===0?1.8:1.1;this.fx('hurt',r)
  }
  damage(e,n,a){
-  if(e.dead)return
+  if(e.dead||e.guard>0)return
   const r=this.r
   e.hp-=n;e.flash=.07
   if(!e.boss)move(e,a,1.4)
+  // 防止高伤害跳过阶段。破甲时清掉旧弹幕，玩家有时间调整站位。
+  if(e.boss&&!e.rage&&e.hp<=e.max*.5){
+   e.hp=e.max*.5;e.rage=true;e.guard=1.15;e.cd=.55
+   r.hazards=[];r.warnCD=.35
+   this.fx('rage',e)
+  }
   if(e.hp>0)return
   e.dead=true;r.kills++;r.chain=r.combo>0?r.chain+1:1;r.combo=1.25
   r.peak=Math.max(r.peak,r.chain)
@@ -112,7 +128,7 @@ class Game{
   r.drops.push({x:e.x,y:e.y,id:e.id})
   if(r.burst<=0){
    r.heat+=5+Math.min(5,r.chain)
-   if(r.heat>=100){r.burst=4;r.heat=0;this.fx('burst',r)}
+   if(r.heat>=100){r.burst=this.s.mod===3?7:4;r.heat=0;this.fx('burst',r)}
   }
  }
  fire(p,a,n,kind=-1){
@@ -123,7 +139,7 @@ class Game{
   const r=this.r
   if(!r.cargo.length||r.alt>0)return
   const id=r.cargo.at(-1),n=this.stat(0)*this.stat(7)*5
-  if(Math.random()*100>=this.stat(11)){r.cargo.pop();r.spent++}
+  if(Math.random()*100>=this.stat(11)){if(r.cargo.pop()===r.z)r.local--;r.spent++}
   r.alt=.32
   this.fx('alt',r)
   if(id===1)for(let i=-3;i<=3;i++)this.fire(r,r.aim+i*.14,n,id)
@@ -133,7 +149,7 @@ class Game{
   const r=this.r,k=b.kind
   b.hits.add(e)
   this.damage(e,b.n,b.a)
-  if(k===2)return
+  if(k===2||(k===-1&&this.s.mod===5&&b.hits.size<3))return
   b.life=0
   if(k<0||k===1)return
   this.fx('boom',b)
@@ -162,7 +178,12 @@ class Game{
   if(input.alt)this.special()
   if(enemy&&r.gun<=0){
    const count=this.stat(2)+(r.burst>0?2:0)
-   for(let j=0;j<count;j++)this.fire(r,r.aim+(j-(count-1)/2)*.105,this.stat(0))
+   const dmg=this.stat(0)*(r.burst>0&&this.s.mod===3?2:1)
+   for(let j=0;j<count;j++)this.fire(r,r.aim+(j-(count-1)/2)*.105,dmg)
+   if(++r.salvos%3===0&&this.s.mod===1){
+    this.fire(r,angle(r,enemy)-.045,dmg)
+    this.fire(r,angle(r,enemy)+.045,dmg)
+   }
    r.gun=1/(this.stat(1)*(r.burst>0?2:1))
    this.fx('fire',r)
   }
@@ -195,7 +216,13 @@ class Game{
    r.hazards.push({x:e.x,y:e.y,a:dir,v:[47,105,52,62,98,69][id],life:5})
   }
   if(id===0||id===5)this.spawn(a+Math.PI,80)
-  e.cd=[2.7,1.2,2,2.2,1.3,1.65][id]
+  if(e.rage){
+   const sides=[2,3,4,6,3,8][id]
+   for(let i=0;i<sides;i++){
+    r.hazards.push({x:e.x,y:e.y,a:a+(i+.5)*TAU/sides,v:110,life:4})
+   }
+  }
+  e.cd=[2.7,1.2,2,2.2,1.3,1.65][id]*(e.rage?.72:1)
  }
  enemies(dt){
   const r=this.r
@@ -203,6 +230,7 @@ class Game{
    if(e.dead)continue
    e.slow-=dt;e.flash-=dt;e.cd-=dt
    const a=angle(e,r)
+   if(e.guard>0)e.guard-=dt
    if(e.boss&&e.cd<=0)this.volley(e)
    const wiggle=e.id===1?.65*Math.sin(r.elapsed*6+e.phase):0
    move(e,a+wiggle,e.speed*dt*(e.slow>0?.3:1))
@@ -223,7 +251,7 @@ class Game{
    if(r.cargo.length>=this.stat(5))break
    const dist=distance(d,r)
    if(dist>this.stat(4))continue
-   if(dist<9){d.taken=true;r.cargo.push(d.id);this.fx('pick',d)}
+   if(dist<9){d.taken=true;r.cargo.push(d.id);if(d.id===r.z)r.local++;this.fx('pick',d)}
    else move(d,angle(d,r),dt*195)
   }
   r.drops=r.drops.filter(d=>!d.taken)
@@ -234,7 +262,8 @@ class Game{
   r.elapsed+=dt
   if(input.x||input.y)move(r,Math.atan2(input.y,input.x),dt*96)
   r.x=clamp(r.x,10,470);r.y=clamp(r.y,43,238)
-  if(!r.boss&&this.s.progress[r.z]+r.kills>=r.quota)this.spawn(Math.random()*TAU,130,true)
+  rules.warningStep(this,dt)
+  if(!r.boss&&rules.demand(this)===0&&this.s.progress[r.z]+r.kills>=r.quota)this.spawn(Math.random()*TAU,130,true)
   if(r.spawn<=0&&r.enemies.length<88){
    this.spawn()
    r.spawn=(r.boss?1.5:1)*(.6-r.z*.065)/(1+r.elapsed*.033)
@@ -244,15 +273,16 @@ class Game{
  }
  finish(){
   const r=this.r,s=this.s,z=r.z
-  s.runs++;s.kills+=r.kills;s.best=Math.max(s.best,r.peak)
+  s.delivered[z]=Math.min(rules.orders[z],s.delivered[z]+r.local);s.runs++;s.kills+=r.kills;s.best=Math.max(s.best,r.peak)
   s.progress[z]=Math.min(r.quota,s.progress[z]+r.kills)
   const counts=types.map(()=>0)
   for(const id of r.cargo){counts[id]++;s.stock[id]+=1+z+s.loop}
   const pay=Math.round((r.kills*(1+z)+r.cargo.length*2)*(1+s.loop))
-  const bonus=r.clear?Math.round(160*zones[z][2]*(1+s.loop)):0
+  const bonus=r.clear?Math.round(100*zones[z][2]*(1+s.loop)):0
   s.cash+=pay+bonus
   if(r.clear){
-   s.progress[z]=0
+   if(s.mod<0)s.mod=z
+   s.progress[z]=0;s.delivered[z]=0
    if(z===5)s.won=true
    else{s.open=Math.max(z+1,s.open);s.stage=z+1}
   }

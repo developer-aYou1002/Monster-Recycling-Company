@@ -53,6 +53,19 @@ function sky(t,z){
   if(i%17===0)rect(i,90+Math.sin(i/43)*15,2,3,gold)
  }
  rect(0,175,480,95,ink)
+ if(z>=1){
+  beam(81,136,33,44)
+  for(let i=0;i<z+1;i++)rect(85+i*4,141,3,20,zones[i][4])
+  tape(85,166,25)
+ }
+ if(z>=2){
+  beam(100,123,88,11);beam(92,123,12,13)
+  for(let i=0;i<z;i++)rect(107+i*15,126,9,4,i===Math.floor(t*3)%z?aqua:edge)
+ }
+ if(z>=3){
+  beam(142,141,38,39);disk(161,159,14,ink);disk(161,159,10,zones[z][5])
+  for(let i=0;i<4;i++)rect(159+8*Math.cos(i*1.57+t),157+8*Math.sin(i*1.57+t),4,4,gold)
+ }
  for(let i=0;i<15;i++){rect(i*21,154,2,22,ink);rect(i*21,154,3,1,gold)}
  rect(0,157,320,2,ink)
  rect(0,196,320,8,edge);rect(0,199,320,9,steel)
@@ -118,7 +131,7 @@ function floor(z,t){
 }
 function field(g,t,dt){
  const r=g.r
- floor(r.z,t)
+ floor(r.z,t);districtArt(r.z,t);warningArt(r)
  ring(r.x,r.y,g.stat(4),r.cargo.length<g.stat(5)?'#60ffdc55':'#ffbf4255')
  for(const d of r.drops){
   rect(d.x-3,d.y-3,7,7,ink);rect(d.x-2,d.y-2,5,5,zones[d.id][4]);rect(d.x-1,d.y-1,2,2,'white')
@@ -129,6 +142,7 @@ function field(g,t,dt){
   if(e.boss)ring(e.x,e.y,e.size+2,'#ff7585')
   if(e.flash>0)ctx.filter='brightness(240%)'
   sprite(1+e.id,e.x,e.y+f,k,e.x>r.x,Math.round(1.5*f));ctx.filter='none'
+  if(e.boss)bossArt(e,t)
   if(e.slow>0)ring(e.x,e.y,9,aqua)
  }
  for(const b of r.shots){
@@ -152,4 +166,100 @@ function field(g,t,dt){
   else{move(p,p.a,p.v*dt);rect(p.x,p.y,2,2,p.color)}
  }
  if(r.hurt>1&&!g.s.calm)rect(0,0,480,270,'#f3485728')
+}
+function warningArt(r){
+ for(const w of r.warnings){
+  const c=w.fired?'#ffdf92':'#ff587d'
+  if(w.strip){
+   const x=w.vertical?w.x-w.radius:0,y=w.vertical?30:w.y-w.radius
+   rect(x,y,w.vertical?34:480,w.vertical?213:34,c+'55')
+   for(const j of [0,33]){
+    if(w.vertical)rect(x+j,y,1,213,c)
+    else rect(x,y+j,480,1,c)
+   }
+  }else{
+   disk(w.x,w.y,w.radius,c+'36');ring(w.x,w.y,w.radius,c)
+   ring(w.x,w.y,w.radius*(1-clamp(w.delay/1.75,0,1)),c)
+  }
+ }
+}
+// 场地装饰保留低对比度，红色留给敌方攻击和危险预警。
+function districtArt(z,t){
+ const shade=zones[z][5]
+ for(const x of [0,465]){
+  for(let y=35;y<244;y+=28){
+   rect(x,y,15,26,'#191932');rect(x+3,y,8,24,shade+'55')
+   rect(x+4,y+3,6,2,zones[z][4]+'aa')
+  }
+ }
+ for(const x of [54,367]){
+  for(const y of [60,183]){
+   if(z===0){
+    rect(x,y,55,27,'#152437');rect(x+2,y+2,51,23,'#1d3740')
+    for(let i=0;i<10;i++)rect(x+4+i*5,y+2,2,23,'#2b4150')
+    for(let i=0;i<4;i++)ring(x+8+i*12,y+11+Math.sin(i+t)*5,2,'#366359')
+   }
+   if(z===1){
+    for(let i=0;i<5;i++){
+     const h=12+Math.round(rand(x+i)*18)
+     for(let j=0;j<h;j++){
+      const w=Math.min(j,6,h+2-j)
+      rect(x+10*i-w,y+26-h+j,w,1,'#45355f')
+      rect(x+10*i,y+26-h+j,w,1,'#312853')
+     }
+    }
+   }
+   if(z===3||z===4){
+    for(let i=0;i<4;i++){
+     const color=z===3?'#9d463e80':'#2a778680'
+     rect(x+10*i,y,7,27,'#151b2c')
+     rect(x+10*i+1,y+5+Math.sin(t*3+i)*4,5,16,color)
+    }
+   }
+  }
+ }
+ if(z===2)for(const y of [65,180]){
+  for(let i=0;i<480;i+=14)rect(i,y-4,6,36,'#363146')
+  for(const j of [0,23]){
+   rect(0,y+j,480,5,'#19182c');rect(0,y+j,480,2,'#46526b')
+  }
+ }
+ if(z===4||z===5)for(let i=0;i<3;i++){
+  const rad=52+i*30
+  ring(240,135,rad,shade+'66')
+  for(let j=0;j<8;j++){
+   const a=j*TAU/8+t*(i%2?-.22:.15)
+   rect(238+rad*Math.cos(a),133+rad*Math.sin(a),5,5,shade+'99')
+  }
+ }
+}
+function bossArt(e,t){
+ const x=e.x,y=e.y,c=zones[e.id][4]
+ if(e.id===0){
+  rect(x-11,y-23,22,5,gold)
+  for(let i=-1;i<2;i++)rect(x-10+8*i+8,y-28,4,6,gold)
+  rect(x-2,y-23,4,4,'#ff5570')
+ }
+ if(e.id===1||e.id===5){
+  for(let j=0;j<5;j++){
+   const a=t*1.6+j*TAU/5
+   const dx=x+Math.cos(a)*28,dy=y+Math.sin(a)*26
+   disk(dx,dy,4,ink);disk(dx,dy,3,c);rect(dx-1,dy-1,2,2,'white')
+  }
+ }
+ if(e.id===2||e.id===4){
+  for(const sign of [-1,1]){
+   const dx=x+sign*21
+   beam(dx-6,y-15,13,27)
+   for(let j=0;j<3;j++)rect(dx-3,y-11+7*j,7,4,c)
+  }
+ }
+ if(e.id===3){
+  for(let i=-2;i<=2;i++){
+   const h=8+Math.round(Math.sin(t*8+i)*5)
+   rect(x+6*i-2,y-13-h,4,h,'#ff6b32')
+   rect(x+6*i-2,y-13-h,4,3,gold)
+  }
+ }
+ if(e.rage)ring(x,y,26+Math.sin(t*6)*2,'#ff476d')
 }
