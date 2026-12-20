@@ -122,12 +122,20 @@ strong{color:#70fbdc}
 .facility.built{border-color:#6ef9d5}
 .built b,#plantState{color:#6ef9d5}
 #toolHUD{white-space:pre-line;line-height:1.45}.path small{font-size:1.2cqw}.choices{margin-top:0}
+#boss:not(:empty){background:#11142aed;border-bottom:.16cqw solid #ffad67;padding:.32cqw;color:#ffe1ae;top:6.3cqw}
+.study{width:100%;text-align:left}
+.study div{width:59%}
+.study small,.contract small{display:block;color:#c8cce4;font-size:1.05cqw}
+.study meter{width:10cqw}
+.study em{min-width:8cqw;text-align:right}
+.contract{margin-top:.7cqw;padding:.9cqw 1cqw;background:#101227;color:#ffda72;border-left:.28cqw solid #ffa54b}
+.choices span{align-self:center;padding-top:.8cqw}
 </style>
 <main id="app">
 <canvas width="960" height="540" aria-label="游戏场景"></canvas>
 <section id="base">
 <header><div class="logo">♻</div><div><b>怪物回收公司</b><small>MONSTER RECYCLING CO.</small></div>
-<div id="wallet"></div><button data-do="guide">手册</button><button data-do="options">设置</button></header>
+<div id="wallet"></div><button id="office" data-do="office">总部</button><button data-do="guide">手册</button><button data-do="options">设置</button></header>
 <div id="mission"></div>
 <div id="factory"></div>
 <aside><nav></nav><div id="cards"></div><div id="detail"></div></aside>
@@ -418,8 +426,129 @@ const motion=(()=>{
 if(typeof module!=='undefined')module.exports=motion
 
 </script><script>
+// 场景预告与判定共用坐标。招式计时只由战斗帧推进，暂停不消耗窗口。
+const techniques=(()=>{
+ const tips=['跃击 · 离开落点','折返俯冲 · 横向闪避','正面装甲 · 绕后或破甲','熔岩足迹 · 别走回头路','旋转电弧 · 贴近内圈','引力坍缩 · 留在绿环']
+ const clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+ function ray(o,p,a){
+  const dx=p.x-o.x,dy=p.y-o.y
+  return {forward:dx*Math.cos(a)+dy*Math.sin(a),off:Math.abs(dx*Math.sin(a)-dy*Math.cos(a))}
+ }
+ function prepare(e,r){
+  const a=Math.atan2(r.y-e.y,r.x-e.x)
+  const length=dist(e,r)+60
+  return {id:e.id,age:0,x:e.x,y:e.y,a,tx:clamp(r.x,31,449),ty:clamp(r.y,59,217),
+   endX:clamp(e.x+Math.cos(a)*length,31,449),endY:clamp(e.y+Math.sin(a)*length,59,217),
+   pools:[],next:0,duration:[1.48,1.94,2.55,3.8,2.65,2.5][e.id]}
+ }
+ function boss(g,dt){
+  const r=g.r,e=r.boss
+  if(!e||e.dead||e.guard>0)return
+  e.trickCD-=dt
+  if(!e.trick&&e.trickCD<=0){
+   e.trick=prepare(e,r)
+   g.fx('tell',e)
+  }
+  const h=e.trick
+  if(!h)return
+  const t=h.age+=dt
+  switch(e.id){
+  case 0:{
+   const f=clamp((t-.58)/.41,0,1)
+   e.x=h.x+(h.tx-h.x)*f;e.y=h.y+(h.ty-h.y)*f
+   h.lift=Math.sin(f*Math.PI)*27
+   if(t>=.99&&!h.hit){
+    h.hit=true
+    if(Math.hypot(r.x-h.tx,r.y-h.ty)<39)g.hurt()
+    g.fx('slam',e)
+   }
+   break
+  }
+  case 1:{
+   const f=clamp((t-.72)/.36,0,1)-clamp((t-1.44)/.36,0,1)
+   e.x=h.x+(h.endX-h.x)*f;e.y=h.y+(h.endY-h.y)*f
+   break
+  }
+  case 2:break // 朝向在起手时固定，由 armor() 判断入射方向。
+  case 3:
+   if(t>=h.next&&h.pools.length<4){
+    h.pools.push({x:r.x,y:r.y,at:t});h.next=t+.46
+   }
+   for(const p of h.pools)if(t-p.at>=.62&&t-p.at<2.35&&dist(p,r)<25)g.hurt()
+   break
+  case 4:{
+   h.rotation=h.a+Math.max(0,t-.8)*1.55
+   const d=dist(e,r)
+   if(t>=.8&&d>48&&d<132&&ray(e,r,h.rotation).off<7)g.hurt()
+   break
+  }
+  case 5:{
+   const d=dist(e,r)
+   if(t<1.85&&d>1){
+    const pull=Math.min(d,dt*34)
+    r.x+=(e.x-r.x)*pull/d;r.y+=(e.y-r.y)*pull/d
+   }else if(t>=1.85&&!h.hit){
+    h.hit=true
+    if(d<55||d>116)g.hurt()
+    else{r.burst=Math.max(r.burst,1.6);g.fx('safe',e)}
+   }
+  }
+  }
+  if(t>=h.duration){e.trick=null;e.trickCD=e.rage?.85:1.55}
+ }
+ function armor(g,e,a,special){
+  const h=e.trick
+  if(!h||h.id!==2||h.age<.28||h.broken)return 1
+  if(special){h.broken=true;g.fx('shatter',e);return 1}
+  return Math.cos(a-h.a)<-.25?.2:1.35
+ }
+ function skill(g,input,dt){
+  const r=g.r
+  r.skillCD=Math.max(0,r.skillCD-dt)
+  if(r.trail&&(r.trail.left-=dt)<=0)r.trail=null
+  if(!r.evo||r.skillCD>0)return
+  const down=!!input.skill
+  if(g.s.branch===1){
+   if(!down)return
+   const a=input.x||input.y?Math.atan2(input.y,input.x):r.aim
+   const start={x:r.x,y:r.y}
+   r.x=clamp(r.x+Math.cos(a)*62,10,470);r.y=clamp(r.y+Math.sin(a)*62,43,238)
+   r.hurt=Math.max(r.hurt,.32)
+   r.trail={...start,tx:r.x,ty:r.y,left:.28,blast:true}
+   let hits=0
+   for(const e of r.enemies){
+    if(e.dead||e.guard>0||dist(r,e)>44+e.size)continue
+    g.damage(e,g.stat(0)*(3+r.evo),Math.atan2(e.y-r.y,e.x-r.x),true);hits++
+   }
+   r.skillCD=hits>=3?1.6:3.2
+   r.magnet=Math.max(r.magnet,.48)
+   g.fx('dash',r,hits)
+  }else{
+   if(down)r.charge=Math.min(.86,r.charge+dt)
+   if(!r.charge||down&&r.charge<.86)return
+   const ratio=r.charge/.86,width=3+ratio*6
+   r.trail={x:r.x,y:r.y,tx:r.x+Math.cos(r.aim)*560,ty:r.y+Math.sin(r.aim)*560,left:.26,width}
+   const targets=r.enemies.map(e=>({e,...ray(r,e,r.aim)}))
+    .filter(q=>!q.e.dead&&!(q.e.guard>0)&&q.forward>=0&&q.off<=width+q.e.size)
+    .sort((a,b)=>a.forward-b.forward)
+   for(let j=0;j<targets.length;j++){
+    const e=targets[j].e
+    g.damage(e,g.stat(0)*(2+ratio*(5+r.evo*2))*(1+.35*Math.min(j,4)),r.aim,ratio>=.82)
+   }
+   r.skillCD=1.25+ratio*1.8;r.charge=0
+   g.fx('beam',r,targets.length)
+  }
+  r.casts++
+ }
+ return {tips,skill,boss,armor}
+})()
+if(typeof module!=='undefined')module.exports=techniques
+
+</script><script>
 'use strict'
 const physics=typeof module==='undefined'?motion:require('./motion')
+const tactics=typeof module==='undefined'?techniques:require('./combat')
 const rules=typeof module==='undefined'?{orders,demand,warningStep}:require('./contracts')
 const dispatch=typeof module==='undefined'?{dispatchState,stationStep,capacity,pulse}:require('./dispatch')
 const workshop=typeof module==='undefined'?{loadout,toolStep,canisters,trigger}:require('./arsenal')
@@ -451,7 +580,7 @@ const upgrades=[
  ['分拣机械臂','免费发射概率 %',180,6,n=>n*12]
 ]
 function fresh(){
- return {branch:0,plant:0,policy:0,reserve:0,relay:false,cash:0,tool:0,delivered:zones.map(()=>0),mod:-1,crafted:types.map(()=>0),lv:upgrades.map(()=>0),stage:0,open:0,progress:zones.map(()=>0),stock:types.map(()=>0),
+ return {patents:[0,0,0],auto:0,floor:1,depth:0,branch:0,plant:0,policy:0,reserve:0,relay:false,cash:0,tool:0,delivered:zones.map(()=>0),mod:-1,crafted:types.map(()=>0),lv:upgrades.map(()=>0),stage:0,open:0,progress:zones.map(()=>0),stock:types.map(()=>0),
   kills:0,runs:0,sales:0,loop:0,won:false,muted:false,calm:false,best:0,help:false}
 }
 const TAU=Math.PI*2, distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -484,14 +613,42 @@ class Game{
  constructor(save=fresh(),fx=()=>{}){
   this.s=save;this.fx=fx;this.line=0;this.aux=0
  }
- stat(i){
-  const m=this.s.mod,n=upgrades[i][4](this.s.lv[i])
+ labOpen(){return this.s.open>=3||this.s.loop>0}
+ patentCap(){return this.s.won||this.s.loop?Math.min(30,12+Math.floor(this.s.depth/2)):6}
+ price(i){
+  const n=this.s.patents[i]
+  return !this.labOpen()||n>=this.patentCap()?Infinity:Math.round(1200*1.36**n)
+ }
+ invest(i,automatic=false){
+  const s=this.s,cost=this.price(i)
+  if(this.r||!Number.isFinite(cost)||s.cash-cost<(automatic?[0,5000,25000][s.floor]:0))return false
+  s.cash-=cost;s.patents[i]++
+  return true
+ }
+ // 每次销售或交班结算最多提升一级，不占用设定的保留资金。
+ reinvest(){
+  const s=this.s
+  if(!s.auto||this.r||s.plant!==3)return false
+  const i=s.auto===4?s.patents.indexOf(Math.min(...s.patents)):s.auto-1
+  if(!this.invest(i,true))return false
+  this.fx('invest',{i,level:s.patents[i]})
+  return true
+ }
+ contract(){
+  const s=this.s,n=s.depth
+  if(!(s.won||s.loop)||n>=36)return null
+  return {z:n%6,level:n+1,hp:Math.round(420000*1.12**n),bonus:Math.round(35000*1.16**n)}
+ }
+ stat(i,level=this.s.lv[i]){
+  const m=this.s.mod,n=upgrades[i][4](level)
+  if(i===0)return +(n*(m===5?1.5:1)*1.095**this.s.patents[0]).toFixed(2)
+  if(i===8)return n+15*this.s.patents[1]
+  if(i===9)return Math.round(n*(1+this.s.patents[2]*.16))
   if(m===0&&i===3)return n+3
   if(m===2&&i===4)return n+18
   if(m===2&&i===5)return Math.round(n*1.6)
   if(m===4&&i===7)return n*2
   if(m===4&&i===11)return n+25
-  if(m===5&&i===0)return +(n*1.5).toFixed(1)
   return +n.toFixed(2)
  }
  cost(i){
@@ -520,7 +677,7 @@ class Game{
   let i=-1
   for(let j=0;j<types.length;j++){
    if(!s.stock[j])continue
-   if(i<0||(s.policy===1?types[j][2]>types[i][2]:s.stock[j]>s.stock[i]))i=j
+   if(i<0||(s.policy===3?((s.reserve<8?types[j][2]<types[i][2]:types[j][2]>types[i][2])):s.policy===1?types[j][2]>types[i][2]:s.stock[j]>s.stock[i]))i=j
   }
   return i
  }
@@ -538,7 +695,7 @@ class Game{
   // 副线先取料。备弹每次只占一份，满仓后自动恢复销售。
   while(this.aux>=1&&q.some(Boolean)){
    const i=this.nextAux(),s=this.s
-   const ammo=s.policy===2&&s.reserve<8
+   const ammo=s.policy>=2&&s.reserve<8
    const n=Math.min(q[i],Math.floor(this.aux),ammo?8-s.reserve:Infinity)
    q[i]-=n;this.aux-=n
    if(ammo){s.reserve+=n;this.fx('pack',{id:i,units:n});continue}
@@ -557,20 +714,28 @@ class Game{
   }
   if(!q.some(Boolean))this.aux=this.line=0
   this.s.cash+=total;this.s.sales+=total
+  if(total)this.reinvest()
   return total
  }
  unitPrice(i){return Math.round(types[i][2]*6*this.stat(8)/100)}
- start(){
-  const s=this.s,z=s.stage,zone=zones[z]
-  this.r={...dispatch.dispatchState(),tool:workshop.loadout(s),tanks:workshop.canisters(z),detonations:0,x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
+ start(deep=false){
+  const contract=deep?this.contract():null
+  if(this.r||deep&&!contract)return false
+  const s=this.s,z=contract?contract.z:s.stage,zone=zones[z]
+  this.r={contract,...dispatch.dispatchState(),tool:workshop.loadout(s),tanks:workshop.canisters(z),detonations:0,x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
    enemies:[],debris:[],shots:[],drops:[],hazards:[],cargo:[],packed:[],kills:0,burst:0,heat:0,
-   hitTime:0,spawn:0,gun:0,alt:0,hurt:0,drone:0,warnings:[],warnCD:4,local:0,counters:0,salvos:0,spent:0,peak:0,chain:0,combo:0,
-   power:zone[2]*1.52**Math.min(5,s.loop),quota:zone[3],boss:null,clear:false,aim:0}
+   wounds:0,skillCD:0,casts:0,charge:0,hitTime:0,spawn:0,gun:0,alt:0,hurt:0,drone:0,warnings:[],warnCD:4,local:0,counters:0,salvos:0,spent:0,peak:0,chain:0,combo:0,
+   power:contract?170*(1+.07*s.depth):zone[2]*1.52**Math.min(5,s.loop),quota:zone[3],boss:null,clear:false,aim:0}
   this.r.free=s.reserve;this.r.freeId=z;s.reserve=0
   this.r.evo=s.branch?this.evolution():0
   this.r.period=7-this.r.evo
   this.r.relayCD=0
   for(let i=0;i<7;i++)this.spawn(i*TAU/7,86)
+  if(contract){
+   this.r.time=35;this.spawn(Math.random()*TAU,128,true)
+   this.r.boss.max=this.r.boss.hp=contract.hp
+  }
+  return true
  }
  spawn(a=Math.random()*TAU,d=290,boss=false){
   const r=this.r,z=r.z
@@ -585,12 +750,12 @@ class Game{
   // 缺货时仍可用主炮击破。特殊弹直接拆甲，可多回收两份同类材料。
   e.armor=!boss&&z>0&&id===z&&Math.random()<.23
   r.enemies.push(e)
-  if(boss){r.boss=e;r.time=Math.max(25,r.time);this.fx('boss',e)}
+  if(boss){r.warnings=[];e.trickCD=.35;r.boss=e;r.time=Math.max(25,r.time);this.fx('boss',e)}
  }
  hurt(){
   const r=this.r
   if(r.clear||r.hurt>0)return
-  r.hp--;r.hitTime=.12;r.hurt=this.s.mod===0?1.8:1.1;this.fx('hurt',r)
+  r.wounds++;r.hp--;r.hitTime=.12;r.hurt=this.s.mod===0?1.8:1.1;this.fx('hurt',r)
  }
  damage(e,n,a,special=false){
   if(e.dead||e.guard>0)return
@@ -599,12 +764,13 @@ class Game{
    e.armor=false;e.compressed=true;r.armored++
    this.fx('break',e)
   }
+  n*=tactics.armor(this,e,a,special)
   e.hp-=n*(e.armor?.22:1);e.flash=.07
   physics.kick(e,a,e.hp<=0?215:special?161:88)
   // 防止高伤害跳过阶段。破甲时清掉旧弹幕，玩家有时间调整站位。
   if(e.boss&&!e.rage&&e.hp<=e.max*.5){
    e.hp=e.max*.5;e.rage=true;e.guard=1.15;e.cd=.55
-   r.hazards=[];r.warnCD=.35;e.lockAngle=null;e.recovery=0
+   e.trick=null;e.trickCD=.04;r.hazards=[];r.warnCD=.35;e.lockAngle=null;e.recovery=0
    this.fx('rage',e)
   }
   if(e.hp>0){this.fx('hit',e,n);return}
@@ -679,12 +845,21 @@ class Game{
   }
  }
  shoot(dt,input){
-  const r=this.r,enemy=nearest(r.enemies,r)
+  const r=this.r
+  let enemy=nearest(r.enemies,r)
   r.manual=!!input.aim
   r.lock=input.aim&&r.tanks.find(tank=>tank.cd<=0&&distance(tank,input.aim)<=17)
-  const target=r.lock||input.aim||enemy
+  let target=r.lock||input.aim||enemy
   if(target)r.aim=angle(r,target)
+  const priorCasts=r.casts
+  tactics.skill(this,input,dt)
   if(input.alt)this.special()
+  // 突进会改变玩家位置；突进、光束和磁暴可能在这一帧清空所有目标。
+  if(r.casts!==priorCasts||enemy?.dead){
+   enemy=nearest(r.enemies,r)
+   target=r.lock||input.aim||enemy
+   if(target)r.aim=angle(r,target)
+  }
   if(target&&r.gun<=0){
    const count=this.stat(2)+(r.route===2?2:0)+(r.burst>0?2:0)
    const dmg=this.stat(0)*(r.burst>0&&this.s.mod===3?2:1)
@@ -765,12 +940,13 @@ class Game{
     else if(e.cd<=.52&&e.lockAngle==null)e.lockAngle=a
    }
    const wiggle=e.id===1?.65*Math.sin(r.elapsed*6+e.phase):0
-   move(e,a+wiggle,e.speed*dt*(e.slow>0?.3:1))
-   if(distance(e,r)<e.size+6){
+   if(!e.trick||e.id===3)move(e,a+wiggle,e.speed*dt*(e.slow>0?.3:1))
+   if(!(e.trick?.lift>4)&&distance(e,r)<e.size+6){
     this.hurt()
     if(!(e.repel>r.elapsed)){physics.kick(e,a+Math.PI,142);e.repel=r.elapsed+.32}
    }
   }
+  tactics.boss(this,dt)
   physics.step(r,dt,(x,y)=>this.fx('crash',{x,y}))
   for(const h of r.hazards){
    move(h,h.a,h.v*dt);h.life-=dt
@@ -797,10 +973,10 @@ class Game{
   r.walking=!!(input.x||input.y)
   if(r.walking){
    r.stride=(r.stride||0)+dt*12
-   move(r,Math.atan2(input.y,input.x),dt*96)
+   move(r,Math.atan2(input.y,input.x),dt*(r.charge?54:96))
   }
   r.x=clamp(r.x,10,470);r.y=clamp(r.y,43,238)
-  rules.warningStep(this,dt)
+  if(!r.boss)rules.warningStep(this,dt)
   dispatch.stationStep(this,dt)
   if(!r.boss&&rules.demand(this)===0&&this.s.progress[r.z]+r.kills>=r.quota)this.spawn(Math.random()*TAU,130,true)
   if(r.spawn<=0&&r.enemies.length<88){
@@ -815,14 +991,17 @@ class Game{
     const id=r.cargo.shift()
     r.manifest[id]+=r.packed.shift()||1
    }
-   r.shipped+=n;r.relayCD=8;this.fx('relay',r,n)
+   r.shipped+=n;r.relayCD=8/(1+this.s.patents[2]*.08);this.fx('relay',r,n)
   }
   if(r.clear||r.time<=0||r.hp<=0)return this.finish()
  }
  finish(){
   const r=this.r,s=this.s,z=r.z
-  s.delivered[z]=Math.min(rules.orders[z],s.delivered[z]+r.local);s.runs++;s.kills+=r.kills;s.best=Math.max(s.best,r.peak)
-  s.progress[z]=Math.min(r.quota,s.progress[z]+r.kills)
+  if(!r.contract){
+   s.delivered[z]=Math.min(rules.orders[z],s.delivered[z]+r.local)
+   s.progress[z]=Math.min(r.quota,s.progress[z]+r.kills)
+  }
+  s.runs++;s.kills+=r.kills;s.best=Math.max(s.best,r.peak)
   const counts=r.manifest.slice()
   r.cargo.forEach((id,i)=>{
    const n=r.packed[i]||1
@@ -830,18 +1009,23 @@ class Game{
   })
   const units=counts.reduce((sum,n)=>sum+n,0)
   const boxes=r.shipped+r.cargo.length
-  counts.forEach((n,id)=>{s.stock[id]+=n*(1+z+s.loop)})
+  const yieldRate=1+z+s.loop+Math.floor(s.depth/3)
+  counts.forEach((n,id)=>{s.stock[id]+=n*yieldRate})
   const pay=Math.round((r.kills*(1+z)+boxes*2)*(1+s.loop))
-  const bonus=r.clear?Math.round(100*zones[z][2]*(1+s.loop)):0
+  const flawless=r.clear&&r.contract&&!r.wounds?Math.round(r.contract.bonus*.25):0
+  const bonus=r.clear?(r.contract?.bonus??Math.round(100*zones[z][2]*(1+s.loop)))+flawless:0
   s.cash+=pay+bonus
-  if(r.clear){
+  if(r.clear&&r.contract)s.depth++
+  else if(r.clear){
    if(s.mod<0)s.mod=z
    s.progress[z]=0;s.delivered[z]=0
    if(z===5)s.won=true
    else{s.open=Math.max(z+1,s.open);s.stage=z+1}
   }
   this.r=null
-  return {...r,boxes,units,counts,pay,bonus}
+  const before=s.cash
+  this.reinvest()
+  return {...r,flawless,boxes,units,counts,pay,bonus,yieldRate,invested:before-s.cash}
  }
 }
 if(typeof module!=='undefined')module.exports={pattern,Game,fresh,zones,types,upgrades}
@@ -930,7 +1114,7 @@ function field(g,t,dt){
  ctx.save();updateCamera(g,t,dt)
  backdrop(r.z,t)
  for(const tank of r.tanks)tankArt(tank,t)
- stations(r,t);warningArt(r)
+ stations(r,t);warningArt(r);signature(r)
  ring(r.x,r.y,g.stat(4),r.cargo.length<capacity(g)?'#60ffdc55':'#ffbf4255')
  for(const d of r.drops)crate(d,t)
  for(const e of r.debris)actor(e,r,t)
@@ -966,7 +1150,7 @@ function field(g,t,dt){
  for(let i=0;i<g.stat(10);i++){
   const p=g.drone(i);rect(p.x-4,p.y-3,9,6,steel);rect(p.x-3,p.y-1,7,2,aqua)
  }
- showImpacts(dt)
+ specialArt(r);showImpacts(dt)
  if(r.hurt>0)ring(r.x,r.y,14,r.hitTime>0?'#ff7291':aqua)
  const back=Math.sin(r.aim)<-.62
  if(back)weaponBarrel(g,t)
@@ -1098,8 +1282,8 @@ function validated(raw){
  const api=typeof module==='undefined'?{fresh,zones,mods,orders,upgrades}:{...require('./game'),...require('./contracts')}
  const data=JSON.parse(raw),model=api.fresh()
  // 1.0 与 1.1 存档沿用累计生产记录，默认装配第一份图纸。
- for(const field of ['branch','plant','policy','reserve','relay'])if(data[field]===undefined)data[field]=model[field]
- if(data.plant>3||data.branch>2||data.policy>2||data.reserve>8||(!data.plant&&(data.reserve||data.policy))||(data.relay&&data.plant<3))throw Error('车间')
+ for(const field of ['patents','auto','floor','depth','branch','plant','policy','reserve','relay'])if(data[field]===undefined)data[field]=model[field]
+ if(data.plant>3||data.branch>2||data.policy>3||data.reserve>8||(!data.plant&&(data.reserve||data.policy))||(data.relay&&data.plant<3))throw Error('车间')
  if(data.tool===undefined)data.tool=0
  if(data.tool>2)throw Error('副武器')
  const validNum=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max
@@ -1112,6 +1296,10 @@ function validated(raw){
   }else if(!(field==='mod'&&n===-1)&&!validNum(n))throw Error(field)
   model[field]=n
  }
+ const cap=model.loop||model.won?12+Math.floor(model.depth/2):6
+ if(model.patents.some(n=>n>cap)||model.depth>36||model.auto>4||model.floor>2||
+   model.auto&&model.plant!==3||model.depth&&!model.won&&!model.loop||
+   (model.patents.some(Boolean)||model.auto)&&!model.loop&&model.open<3)throw Error('总部')
  if(model.stage>model.open||model.open>=api.zones.length||model.mod>=api.mods.length||model.loop>99)throw Error('区域')
  if(model.won&&model.open!==5)throw Error('结局')
  if(!model.loop&&!model.won&&model.mod>=model.open)throw Error('核心')
@@ -1311,7 +1499,7 @@ function guardian(e,t){
  const frame=e.guard>0?20+(Math.floor(e.anim)%4):e.recovery>0?16+Math.min(3,Math.floor((.26-e.recovery)*4/.26)):
   wind?8+clamp(Math.floor(8*(1-e.cd/.52)),0,7):Math.floor(e.anim)%8
  ctx.save()
- ctx.translate(Math.round(e.x),Math.round(e.y))
+ ctx.translate(Math.round(e.x),Math.round(e.y-(e.trick?.lift||0)))
  if(wind){
   const u=clamp(1-e.cd/.52,0,1)
   for(const shot of pattern(e,e.lockAngle)){
@@ -1326,6 +1514,82 @@ function guardian(e,t){
  ctx.filter='none'
  if(e.guard>0){disk(0,0,32,'#72dfff41');ring(0,0,32,'#bdeefe')}
  ctx.restore()
+}
+// 危险区在角色下层，准星和技能轨迹在上层。所有半径均使用战斗坐标。
+function signature(r){
+ const e=r.boss,h=e?.trick
+ if(!h)return
+ const t=h.age,warn='#ffb557',red='#ff627e'
+ function zone(x,y,d,f){
+  disk(x,y,d,f>=1?'#ff3d555e':'#ffb84a26')
+  ring(x,y,d,f>=1?red:warn)
+  ring(x,y,Math.min(1,f)*d,f>=1?'#ffdb88':'#ffede4bb')
+ }
+ if(h.id===0)zone(h.tx,h.ty,39,t/.99)
+ if(h.id===1){
+  line(h.x,h.y,h.endX,h.endY,'#fe4f8344',36)
+  for(let k of [-17,17]){
+   const u=k*Math.sin(h.a),v=-k*Math.cos(h.a)
+   line(h.x+u,h.y+v,h.endX+u,h.endY+v,t<.72?warn:red,1)
+  }
+  for(let i=0;i<6;i++){
+   const f=(i+t*5)%6/6,q=t>1.1?1-f:f
+   gemMark(h.x+(h.endX-h.x)*q,h.y+(h.endY-h.y)*q,3,warn)
+  }
+ }
+ if(h.id===2&&!h.broken){
+  for(let j=-12;j<=12;j++){
+   const a=h.a+j*.108
+   rect(e.x+33*Math.cos(a)-2,e.y+33*Math.sin(a)-2,4,4,j%2?aqua:'#dffcff')
+  }
+  gemMark(e.x-29*Math.cos(h.a),e.y-29*Math.sin(h.a),5,gold)
+ }
+ if(h.id===3)for(const p of h.pools)if(t-p.at<2.35)zone(p.x,p.y,25,(t-p.at)/.62)
+ if(h.id===4){
+  ring(e.x,e.y,48,aqua)
+  for(let k of [-1,1]){
+   const u=Math.cos(h.rotation)*k,v=Math.sin(h.rotation)*k
+   const x=e.x+48*u,y=e.y+48*v,X=e.x+132*u,Y=e.y+132*v
+   line(x,y,X,Y,t<.8?'#ffcb6344':'#f2426e88',14)
+   line(x,y,X,Y,t<.8?warn:'#fff0b2',t<.8?1:3)
+   disk(X,Y,3,red)
+  }
+ }
+ if(h.id===5){
+  const d=distance(e,r)
+  ring(e.x,e.y,55,aqua);ring(e.x,e.y,116,aqua)
+  for(let j=0;j<32;j++){
+   const a=j*TAU/32+t*.4
+   const radius=116+40*(1-t/1.85)
+   if(!h.hit)rect(e.x+Math.cos(a)*radius,e.y+Math.sin(a)*radius,2,2,red)
+   rect(e.x+Math.cos(a)*85,e.y+Math.sin(a)*85,2,2,aqua)
+  }
+  if(!h.hit)ring(r.x,r.y,17,d>=55&&d<=116?aqua:red)
+ }
+}
+function gemMark(x,y,n,c){
+ for(let j=-n;j<=n;j++){const w=n-Math.abs(j);rect(x-w,y+j,2*w+1,1,c)}
+}
+function specialArt(r){
+ const p=r.trail
+ if(p){
+  ctx.save();ctx.globalAlpha=clamp(p.left*4,0,1)
+  line(p.x,p.y,p.tx,p.ty,p.blast?'#ff933977':'#4eeaff77',p.blast?24:p.width*2)
+  line(p.x,p.y,p.tx,p.ty,p.blast?gold:'#e1ffff',4)
+  if(p.blast){
+   const d=44*(1-(p.left/.28)**3)
+   ring(p.tx,p.ty,d,'#fff7ab');ring(p.tx,p.ty,d+1,'#ff9c43')
+   for(let j=0;j<14;j++)gemMark(p.tx+Math.cos(j*TAU/14)*d,p.ty+Math.sin(j*TAU/14)*d,2,gold)
+  }
+  ctx.restore()
+ }
+ if(!r.charge)return
+ const a=r.aim,c=r.charge/.86
+ for(let k of [-1,1]){
+  const w=k*(13-10*c),x=r.x+w*Math.sin(a),y=r.y-w*Math.cos(a)
+  line(x,y,x+560*Math.cos(a),y+560*Math.sin(a),'#64fffab5')
+ }
+ disk(r.x+24*Math.cos(a),r.y+24*Math.sin(a),2+Math.floor(6*c),'#ddffff')
 }
 
 </script><script>
@@ -1551,7 +1815,7 @@ function showFinale(dt){
   ctx.textAlign='center';ctx.font='bold 14px sans-serif'
   ctx.fillStyle='#fff4d5';ctx.fillText(zones[id][1]+'  ·  已击破',240,150)
   ctx.font='bold 10px sans-serif';ctx.fillStyle=c
-  ctx.fillText('回收核心  /  '+mods[id][0],240,168)
+  ctx.fillText(v.result.contract?'深层合约  /  '+v.result.contract.level+' 层完成':'回收核心  /  '+mods[id][0],240,168)
   ctx.globalAlpha=1
  }
  if(u>.31+v.note*.13&&v.note<4){
@@ -1714,6 +1978,19 @@ function tone(freq,end,dur=.08,vol=.035,wave='square'){
 }
 function eventFx(type,e,d){
  if(type==='sale'||type==='pack'){ship({...e,pack:type==='pack'});return}
+ if(type==='invest'){
+  cards()
+  return
+ }
+ if(type==='tell'){tone(180,460,.22,.05,'triangle');return}
+ if(type==='dash'||type==='beam'||type==='slam'){
+  combatSound(type==='beam'?'rail':'scatter')
+  if(!s.calm)sceneFx.kick=Math.max(sceneFx.kick,2)
+  if(type==='dash'&&d>=3)toast('突进命中 '+d+' 只 · 冷却减半',.95)
+  if(type==='beam'&&d>=2)toast('贯穿 '+d+' 只 · 后排增伤',.95)
+  return
+ }
+ if(type==='safe'||type==='shatter'){toast(type==='safe'?'安全环内 · 超载':'堡垒装甲破碎',1);combatSound('break');return}
  if(type==='counter'){
   animateEvent('break',e);combatSound('break');tone(455,1540,.32,.08,'triangle')
   toast('截击成功 · 取消弹幕，进入超载',1.2);return
@@ -1737,11 +2014,11 @@ function eventFx(type,e,d){
   tone(400,1400,.43)
   toast(r.route<0?(type==='ship'?'转运完成 · 修复耐久，磁吸 5 秒':'超载启动 · 赠送 8 发本区弹药'):routes[r.route].join(' · '),2.6)
  }
- if(type==='pick'&&e.id===g.r.z&&g.r.local+s.delivered[e.id]>=orders[e.id]&&g.r.local+s.delivered[e.id]-(e.units||1)<orders[e.id])toast('本区材料已够，留在货舱可完成订单',1.25)
+ if(type==='pick'&&!g.r.contract&&e.id===g.r.z&&g.r.local+s.delivered[e.id]>=orders[e.id]&&g.r.local+s.delivered[e.id]-(e.units||1)<orders[e.id])toast('本区材料已够，留在货舱可完成订单',1.25)
  if(type==='hurt')tone(110,22,.25,.07)
  if(type==='burst'){tone(330,1320,.45);toast('超载！双倍射速 · 额外双弹道',1)}
  if(type==='rage'){tone(95,540,.44);toast('首领暴走！护盾持续 1 秒，注意交叉弹幕',1.25)}
- if(type==='boss'){tone(220,55,.66);toast(zones[g.r.z][1]+' 出现！小心红色弹幕')}
+ if(type==='boss'){tone(220,55,.66);noticeTime=0;$('#notice').hidden=true}
 }
 function music(){
  if(s.muted||!audio||clock<beat)return
@@ -1764,14 +2041,15 @@ function cards(){
  $('nav').innerHTML=['武器','装备','工厂'].map((n,i)=>btn('tab'+i,n,i===tab?'active':'')).join('')
  $('#cards').innerHTML=upgrades.map(([name,desc,,max,fn],i)=>{
   if(Math.floor(i/4)!==tab)return ''
-  const l=s.lv[i],next=l===max?'满级':' → '+Number(fn(l+1).toFixed(2))
-  return btn('buy'+i,'<span class="icon" style="--ink:'+pigment(i%6)+'">'+icons[i]+'</span><div><b>'+name+'</b> <i>Lv.'+l+'</i><small>'+desc+' '+Number(fn(l).toFixed(2))+next+'</small></div><span class="price" id="price'+i+'"></span>','row')
+  const l=s.lv[i],next=l===max?'满级':' → '+g.stat(i,l+1)
+  return btn('buy'+i,'<span class="icon" style="--ink:'+pigment(i%6)+'">'+icons[i]+'</span><div><b>'+name+'</b> <i>Lv.'+l+'</i><small>'+desc+' '+g.stat(i)+next+'</small></div><span class="price" id="price'+i+'"></span>','row')
  }).join('')
  const label=s.branch?branches[s.branch]+' '+g.evolution()+' 阶':'主炮进化'
- $('#detail').innerHTML=(tab===0?'主炮 Lv.2 / 5 / 9 解锁进化阶位。进化弹自动发射，可在出勤前切换。':tab===2?'扩建副线可自动分流、备弹。建成物流塔后可在战斗中自动卸货。':hints[tab])+'<div class="choices">'+btn('evolve',label,'evolve')+btn('plant','扩建 · '+s.plant+'/3')+btn('mods',s.mod<0?'核心改装':mods[s.mod][0])+'</div>'
+ $('#detail').innerHTML=(tab===0?'主炮 Lv.2 / 5 / 9 进化。E 施放专属技能，出勤前可切换分支。':tab===2?'扩建副线可自动分流、备弹。建成物流塔后可在战斗中自动卸货。':hints[tab])+'<div class="choices">'+btn('evolve',label,'evolve')+btn('plant','扩建 · '+s.plant+'/3')+btn('mods',s.mod<0?'核心改装':mods[s.mod][0])+'</div>'
  economy()
 }
 function economy(){
+ $('#office').textContent=g.labOpen()?'总部 · '+s.patents.reduce((a,b)=>a+b):'总部'
  $('#wallet').textContent=money(s.cash)
  const stock=s.stock.reduce((a,b)=>a+b,0)
  const eta=stock?'清空约 '+Math.ceil(stock/(g.stat(9)+g.auxRate()))+' 秒':'精炼售价 '+g.stat(8)+'%'
@@ -1802,12 +2080,17 @@ function guide(start=false){
  show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，打爆黄箭头回收罐可破甲并获得三份材料。连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。按 Q 轮换材料，右键或空格发射选中材料，留到回厂则能卖钱。用回收弹打碎金色护甲，掉落三倍压缩材料。</p><p><strong>03　支援</strong>　首领出现前，第 7、24 秒可进绿圈卸货回血，或进金圈取弹超载。两次停靠组合强化，持续到本班结束。</p><p><strong>04　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀和本区材料双目标跨局累计，达标召唤首领。首领出现红色弹道时，用回收弹直接命中可截击，冷却 4 秒。</p><p><strong>05　扩建</strong>　货款用于升级，累计加工解锁自动副武器。击败六区首领，清除母巢。按 Esc 暂停。</p>',btn('book','材料图鉴')+btn(start?'launch':'back',start?'开始第一次出勤 ▶':'返回','primary'))
 }
 function report(r){
+ if(r.contract){
+  const note=r.clear?'合约奖金 '+money(r.bonus)+(r.flawless?'（含无伤 '+money(r.flawless)+'）':'')+'　·　累计全区原料加成 +'+Math.floor(s.depth/3):'合约层数未变，调整装备后可以重试。'
+  show('深层合约　'+r.contract.level+' / 36　'+(r.clear?'完成':'撤回'),'<p>'+note+'</p>'+breakdown(r),btn('office','查看总部','primary')+btn('back','返回车间'))
+  return
+ }
  const win=r.clear&&r.z===5
  const detail=r.counts.map((n,i)=>n?'<span style="white-space:nowrap">'+types[i][0]+' × '+n+'</span>':'').filter(Boolean).join('　')
  const reason=r.clear?'区域净化完成':r.hp<=0?'耐久耗尽 · 安全撤离':r.time<=0?'本班结束':'提前返厂'
  const msg=r.clear?(win?'母巢已关闭。你把最后一枚星核装上了回收车，整座城市的灯再次亮了起来。':'新区域已开放 · '+zones[r.z+1][0]):r.boss?'首领血量重置，材料达标可直接再战。':'还需击倒 '+(r.quota-s.progress[r.z])+' 只，回收 '+(orders[r.z]-s.delivered[r.z])+' 份'+types[r.z][0]+'。'
  show(win?'★ 全区净化 · 第 '+(s.loop+1)+' 周目通关':reason,
- '<p>'+msg+(r.clear?'<br><strong>核心已解锁 · '+mods[r.z][0]+'</strong>　可在车间切换。':'')+'</p>'+breakdown(r)+'<small>'+detail+'　·　原料 ×'+(r.z+1+s.loop)+'　'+(r.bonus?'含首领奖金 '+money(r.bonus):'按当前精炼售价估算')+'</small>',
+ '<p>'+msg+(r.clear?'<br><strong>核心已解锁 · '+mods[r.z][0]+'</strong>　可在车间切换。':'')+'</p>'+breakdown(r)+'<small>'+detail+'　·　原料 ×'+r.yieldRate+'　'+(r.bonus?'含首领奖金 '+money(r.bonus):'按当前精炼售价估算')+'</small>',
  btn('map','区域地图')+btn('back','返回车间升级 ▶','primary'))
 }
 function map(){
@@ -1815,13 +2098,13 @@ function map(){
  btn('back','返回')+(s.won&&s.loop<99?btn('loop','开启下一周目','primary'):''))
 }
 const keys=new Set()
-let aim=null,right=false
-function release(){keys.clear();aim=null;right=false}
-function start(){
+let aim=null,right=false,queuedSkill=false
+function release(){queuedSkill=false;keys.clear();aim=null;right=false}
+function start(deep=false){
  frame=0
- release();clearFx();particles.length=0;noticeTime=0;s.help=true;g.start();save()
+ release();clearFx();particles.length=0;noticeTime=0;s.help=true;if(!g.start(deep))return;save()
  $('#base').hidden=true;modal.hidden=true;hud.hidden=false
- toast(districts[s.stage].join(' · ')+(s.stage?'　金甲怪用回收弹破甲 ×3':''),3.5)
+ if(!deep)toast(districts[s.stage].join(' · ')+(s.stage?'　金甲怪用回收弹破甲 ×3':''),3.5)
  hud.innerHTML='<div class="bar"><div id="health"></div><div id="goal"></div><div id="heat"></div><div id="toolHUD"></div><em id="timer"></em>'+btn('pause','Ⅱ')+'</div><div id="boss"></div><div class="bar bottom"><div id="bag"></div><div id="ammo"></div><div id="stats"></div>'+btn('return','返厂')+'</div>'
  updateHud()
 }
@@ -1832,9 +2115,10 @@ function updateHud(){
  $('#goal').innerHTML=r.boss?(r.boss.guard>0?'护盾中 · ':r.boss.lockAngle!=null&&!(r.boss.counterCD>0)?'可截击 · ':r.boss.rage?'暴走 · ':'')+q[1]+meter(r.boss.hp,r.boss.max):'击倒 '+Math.min(r.quota,s.progress[r.z]+r.kills)+' / '+r.quota+'<br>'+types[r.z][0]+' '+Math.min(orders[r.z],s.delivered[r.z]+r.local)+' / '+orders[r.z]
  $('#heat').innerHTML=(r.burst>0?'超载 '+r.burst.toFixed(1)+'s':'超载充能')+meter(r.burst>0?r.burst*25:r.heat,100)
  $('#toolHUD').textContent=r.tool.rank?toolLabel()+' · '+Math.max(0,r.tool.cd).toFixed(1)+'s':'左键引爆回收罐'
- if(r.evo)$('#toolHUD').textContent=branches[s.branch]+' · '+(r.period-r.salvos%r.period)+' 轮后强化'+(r.tool.rank?'\n'+$('#toolHUD').textContent:'')
+ if(r.evo)$('#toolHUD').textContent='E '+(s.branch===1?'爆破突进':'蓄力贯穿')+' · '+(r.skillCD>0?r.skillCD.toFixed(1)+'s':r.charge?Math.floor(r.charge/.86*100)+'%':'就绪')+(r.tool.rank?'\n'+$('#toolHUD').textContent:'')
+ $('#boss').textContent=r.boss?.trick?techniques.tips[r.z]+(r.z===5?'　'+Math.max(0,1.85-r.boss.trick.age).toFixed(1)+'s':''):''
  $('#notice').classList.toggle('lower',r.y<81)
- $('#timer').textContent=Math.ceil(r.time)+' 秒'
+ $('#timer').textContent=Math.ceil(r.time)+' 秒'+(r.contract&&!r.wounds?' ★':'')
  $('#bag').style.color=r.cargo.length===capacity(g)?gold:''
  $('#bag').innerHTML='货舱 '+r.cargo.length+' / '+capacity(g)+(r.cargo.length===capacity(g)?' · 满':'')+meter(r.cargo.length,capacity(g))
  $('#ammo').innerHTML=id==null?'靠近残骸吸取':'<em>'+types[id][0]+(r.free?' 免费×'+r.free:r.packed.at(-1)===3?' ×3':'')+' · '+types[id][1]+'</em>　右键 / 空格'+(r.free?'':'　Q 切换')
@@ -1845,7 +2129,7 @@ function updateHud(){
 }
 function pause(){
  release()
- show('暂停出勤','<p>移动 WASD　·　左键瞄准　·　空格发射回收弹</p><p>红线出现时让回收弹直接命中首领，可取消本次弹幕并超载，冷却 4 秒。首领出现前，第 7、24 秒开放支援站。每次开放 12 秒，站稳 0.38 秒停靠。绿站卸货、修复 2 点、全场吸附 5 秒。金站补给 8 发免费弹并超载 4 秒。</p>'+routes.map(([name,desc],i)=>'<p><strong>'+['绿＋绿','绿＋金','金＋金'][i]+'　'+name+'</strong>　'+desc+'</p>').join(''),btn('return','提前返厂')+btn('resume','继续出勤','primary'))
+ show('暂停出勤','<p>移动 WASD　·　左键瞄准　·　空格发射回收弹</p><p>进化后按 E 突进，轨炮按住 E 蓄力，松开发射。红线出现时让回收弹直接命中首领，可取消本次弹幕并超载，冷却 4 秒。首领出现前，第 7、24 秒开放支援站。每次开放 12 秒，站稳 0.38 秒停靠。绿站卸货、修复 2 点、全场吸附 5 秒。金站补给 8 发免费弹并超载 4 秒。</p>'+routes.map(([name,desc],i)=>'<p><strong>'+['绿＋绿','绿＋金','金＋金'][i]+'　'+name+'</strong>　'+desc+'</p>').join(''),btn('return','提前返厂')+btn('resume','继续出勤','primary'))
 }
 function finish(r){
  noticeTime=0;$('#notice').hidden=true;release();save()
@@ -1885,6 +2169,14 @@ function act(a){
   }
   cards();save();tone(520,1200,.24);return
  }
+ if(a.startsWith('patent')){
+  if(!g.invest(+a.slice(6)))return toast('资金不足或已达当前上限')
+  save();economy();officeStatus();tone(380,1280,.28);return
+ }
+ if(a.startsWith('auto')&&s.plant===3&&g.labOpen()){
+  s.auto=+a.slice(4);save();officePanel();return
+ }
+ if(a.startsWith('floor')){s.floor=+a.slice(5);save();officePanel();return}
  if(a.startsWith('branch')){
   if(!g.evolution())return toast('先将脉冲枪升至 Lv.2')
   s.branch=+a.slice(6);base();toast('已装配 '+branches[s.branch]);return
@@ -1910,6 +2202,8 @@ function act(a){
  case 'mods':show('核心改装 · 选择一枚装备','<div id="modlist">'+mods.map(([name,info],i)=>
   '<button data-do="chip'+i+'" class="row '+(s.mod===i?'active':'')+'" '+(!s.loop&&!s.won&&i>=s.open?'disabled':'')+'><div>'+name+'　·　'+zones[i][1]+'<small>'+info+'</small></div></button>').join('')+'</div><small>击败对应首领后解锁。核心加成在基础属性之外计算。</small>',btn('back','返回'));break
  case 'line':linePanel();break
+ case 'office':officePanel();break
+ case 'deep':start(true);break
  case 'evolve':evolvePanel();break
  case 'plant':plantPanel();break
  case 'expand':
@@ -1949,6 +2243,7 @@ document.onkeydown=e=>{
   updateHud()
  }
  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
+ if(e.code==='KeyE'&&!e.repeat)queuedSkill=true
  if(e.code==='Space'&&!e.repeat){g.r.manual=!!aim;g.special()}
  keys.add(e.code)
 }
@@ -1969,7 +2264,8 @@ window.onblur=()=>{if(g.r&&modal.hidden)pause();save()}
 window.onpagehide=save
 function input(){
  const down=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b))
- return {x:down('D','Right')-down('A','Left'),y:down('S','Down')-down('W','Up'),aim,alt:right||keys.has('Space')}
+ const skill=queuedSkill||keys.has('KeyE');queuedSkill=false
+ return {x:down('D','Right')-down('A','Left'),y:down('S','Down')-down('W','Up'),aim,skill,alt:right||keys.has('Space')}
 }
 function loop(now){
  const dt=Math.min(.1,(now-stamp)/1000);stamp=now
@@ -2007,7 +2303,7 @@ function loop(now){
    if(running)belt+=dt*Math.min(4,g.stat(9))
    if(shipments.some(b=>!b.pack&&!b.lane&&clock-b.at<.94))beltOut+=dt*2.83
    if(frame%2===0){sky(clock,s.stage);machine()}
-   if(sale||prior!==s.reserve){economy();ledger();plantStatus()}
+   if(sale||prior!==s.reserve){economy();ledger();plantStatus();officeStatus()}
   }
  }
  frame++;requestAnimationFrame(loop)
@@ -2029,14 +2325,14 @@ function advice(r){
  return list.find(([ok,i])=>ok&&Number.isFinite(g.cost(i)))
 }
 function breakdown(r){
- const value=r.counts.reduce((sum,n,i)=>sum+n*Math.round(types[i][2]*6*g.stat(8)/100),0)*(1+r.z+s.loop)
+ const value=r.counts.reduce((sum,n,i)=>sum+n*Math.round(types[i][2]*6*g.stat(8)/100),0)*r.yieldRate
  const pick=advice(r)
  const path=r.stops.map(i=>i?'武装':'卸货').join(' → ')
  const label=r.route>=0?routes[r.route][0]:path||'未停靠'
  const kpi=(name,n)=>'<div><small>'+name+'</small><b>'+n+'</b></div>'
  const summary='<div class="metrics">'+kpi('本班击倒',r.kills)+kpi('破甲',r.armored)+kpi('峰值连击',r.peak)+kpi('发射耗材',r.spent)+kpi('引爆',r.detonations)+'</div>'
  const finance='<div class="line"><span>立即入账　<em>'+money(r.pay+r.bonus)+'</em></span><span>全部出售估值　<strong>'+money(value)+'</strong></span></div>'
- const freight='<p>'+label+'　·　截击 '+r.counters+' 次　·　已转运 '+r.shipped+' 箱　·　随身 '+r.cargo.length+' 箱　·　合计 '+r.units+' 份</p>'
+ const freight='<p>'+(r.invested?'自动投资 '+money(r.invested)+'　':'')+label+'　·　截击 '+r.counters+' 次　·　已转运 '+r.shipped+' 箱　·　随身 '+r.cargo.length+' 箱　·　合计 '+r.units+' 份</p>'
  if(!pick)return summary+finance+freight
  const [,i,reason]=pick
  return summary+finance+freight+btn('focus'+i,'<span>'+reason+'</span><b>'+upgrades[i][0]+'　'+money(g.cost(i))+' ▸</b>','focus')
@@ -2072,8 +2368,8 @@ function evolvePanel(){
  const tier=g.evolution()
  const status=tier?'当前 '+tier+' 阶 · 每 '+(7-tier)+' 轮齐射加发一次，中心弹可破甲。':'主炮达到 Lv.2 后可免费换装，保留所有基础强化。'
  show('主炮进化 · '+branches[s.branch],'<p>'+status+'</p>'+[
-  ['熔芯霰炮','近身清群','扇面追加 5 / 7 / 9 枚弹丸，贴身可多发命中。'],
-  ['极光轨炮','远程穿透','追加 3 / 3.6 / 4.2 倍伤害的轨道弹，贯穿 4 / 5 / 6 个目标。']
+  ['熔芯霰炮','近身清群','E 沿移动方向突进并爆破，短暂无敌、吸货。命中 3 只冷却减半。'],
+  ['极光轨炮','远程穿透','按住 E 蓄力，左键瞄准，松开或蓄满贯穿全线。每穿一只增伤 35%，最多四层。']
  ].map(([name,tag,desc],i)=>btn('branch'+(i+1),'<b>'+name+'　'+tag+'</b><small>'+desc+'</small>',s.branch===i+1?'path active':'path')).join('')+'<p>Lv.2 → Lv.5 → Lv.9　每阶缩短一轮间隔，三阶全弹破甲。锁定回收罐时优先引爆。</p>',btn('branch0','装回脉冲枪')+btn('back','返回','primary'))
 }
 function plantStatus(){
@@ -2086,9 +2382,32 @@ function plantPanel(){
  const names=['分拣副线','双速机组','自动物流塔']
  const more=['增加主线一半产能，解锁自动分流和备弹。','副线提速至与主线相同。','货舱满载时自动转运前半舱，冷却 8 秒。']
  const build=s.plant===3?btn('relay','满仓自动转运　'+(s.relay?'已开启':'已关闭'),s.relay?'active':''):btn('expand','建造 '+names[s.plant]+'　'+money(g.expansion()),'primary')
- const policy=s.plant?'<div class="choices">'+['积压优先','高价优先','自动备弹'].map((n,i)=>btn('policy'+i,n,i===s.policy?'active':'')).join('')+'</div><p>'+['优先出售数量最多的原料。','优先出售单价最高的原料。','副线用积压原料一比一备弹，不计销量。备满后恢复出售。'][s.policy]+'</p>':''
+ const policy=s.plant?'<div class="choices">'+['积压优先','高价优先','自动备弹','智能分拣'].map((n,i)=>btn('policy'+i,n,i===s.policy?'active':'')).join('')+'</div><p>'+['优先出售数量最多的原料。','优先出售单价最高的原料。','副线用积压原料一比一备弹，不计销量。备满后恢复出售。','优先用最便宜的原料备弹，满 8 发自动改卖高价货。'][s.policy]+'</p>':''
  show('车间扩建　'+s.plant+' / 3','<p id="plantState"></p>'+names.map((n,i)=>'<div class="facility '+(i<s.plant?'built':'')+'"><b>0'+(i+1)+'　'+n+'</b><span>'+more[i]+'</span></div>').join('')+policy+'<p>主线 '+g.stat(9)+' 件/秒　+　副线 '+g.auxRate()+' 件/秒。备弹下次出勤自动装填为当地回收弹，未用完的备弹不跨班。</p>',build+btn('line','生产明细')+btn('back','返回'))
  plantStatus()
+}
+const departments=['火力','精炼','物流']
+function officeStatus(){
+ if(modal.hidden||!$('#budget'))return
+ $('#budget').textContent='资金 '+money(s.cash)+'　·　每项上限 '+g.patentCap()+' 级　·　全区原料 +'+Math.floor(s.depth/3)
+ const stats=['伤害 ×'+(1.095**s.patents[0]).toFixed(2),'售价 '+g.stat(8)+'%','总产能 '+(g.stat(9)+g.auxRate())+'/秒']
+ departments.forEach((_,i)=>{
+  const row=$('[data-do="patent'+i+'"]'),cost=g.price(i)
+  row.disabled=!Number.isFinite(cost)
+  row.querySelector('b').textContent=departments[i]+' Lv.'+s.patents[i]+'　'+stats[i]
+  row.querySelector('em').textContent=row.disabled?'达上限':money(cost)
+  row.querySelector('meter').value=s.patents[i]
+ })
+}
+function officePanel(){
+ if(!g.labOpen())return show('总部 · 长期研究','<p>打通沉铁车站后，可将金币投资到火力、精炼和物流。研究等级跨周目保留。</p><p>建成物流塔可自动投资。首次通关六区后，开放 36 层深层合约。</p>',btn('back','返回'))
+ const c=g.contract()
+ const desc=['每级主炮伤害乘 1.095','每级售价增加 15 个百分点','每级基础产能 +16%，加快满仓转运']
+ const rows=departments.map((_,i)=>btn('patent'+i,'<div><b></b><small>'+desc[i]+'</small></div><meter min="0" max="'+g.patentCap()+'"></meter><em></em>','row study')).join('')
+ const auto=s.plant===3?'<div class="choices">'+['手动','投火力','投精炼','投物流','均衡'].map((n,i)=>btn('auto'+i,n,s.auto===i?'active':'')).join('')+'</div><div class="choices"><span>保留资金</span>'+[0,5000,25000].map((n,i)=>btn('floor'+i,num(n),i===s.floor?'active':'')).join('')+'</div><small>先选保留资金，再开启自动投资。每次车间成交或交班买一级，均衡优先补最低项。</small>':'<p>建成自动物流塔可解锁自动投资与资金保留。</p>'
+ const next=c?'第 '+c.level+' 层　'+zones[c.z][1]+' · 35 秒 · '+money(c.bonus)+'　无伤 +25%':s.depth===36?'全部 36 层已完成':'首次通关六区后解锁 36 层合约'
+ show('总部研究　·　跨周目保留','<strong id="budget"></strong>'+rows+auto+'<div class="contract"><b>'+next+'</b><small>每过 2 层，研究上限 +1。每过 3 层，所有区域原料倍率 +1。</small></div>',btn('plant','车间扩建')+btn('back','返回')+(c?btn('deep','挑战合约 ▶','primary'):''))
+ officeStatus()
 }
 
 </script>

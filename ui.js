@@ -27,6 +27,19 @@ function tone(freq,end,dur=.08,vol=.035,wave='square'){
 }
 function eventFx(type,e,d){
  if(type==='sale'||type==='pack'){ship({...e,pack:type==='pack'});return}
+ if(type==='invest'){
+  cards()
+  return
+ }
+ if(type==='tell'){tone(180,460,.22,.05,'triangle');return}
+ if(type==='dash'||type==='beam'||type==='slam'){
+  combatSound(type==='beam'?'rail':'scatter')
+  if(!s.calm)sceneFx.kick=Math.max(sceneFx.kick,2)
+  if(type==='dash'&&d>=3)toast('突进命中 '+d+' 只 · 冷却减半',.95)
+  if(type==='beam'&&d>=2)toast('贯穿 '+d+' 只 · 后排增伤',.95)
+  return
+ }
+ if(type==='safe'||type==='shatter'){toast(type==='safe'?'安全环内 · 超载':'堡垒装甲破碎',1);combatSound('break');return}
  if(type==='counter'){
   animateEvent('break',e);combatSound('break');tone(455,1540,.32,.08,'triangle')
   toast('截击成功 · 取消弹幕，进入超载',1.2);return
@@ -50,11 +63,11 @@ function eventFx(type,e,d){
   tone(400,1400,.43)
   toast(r.route<0?(type==='ship'?'转运完成 · 修复耐久，磁吸 5 秒':'超载启动 · 赠送 8 发本区弹药'):routes[r.route].join(' · '),2.6)
  }
- if(type==='pick'&&e.id===g.r.z&&g.r.local+s.delivered[e.id]>=orders[e.id]&&g.r.local+s.delivered[e.id]-(e.units||1)<orders[e.id])toast('本区材料已够，留在货舱可完成订单',1.25)
+ if(type==='pick'&&!g.r.contract&&e.id===g.r.z&&g.r.local+s.delivered[e.id]>=orders[e.id]&&g.r.local+s.delivered[e.id]-(e.units||1)<orders[e.id])toast('本区材料已够，留在货舱可完成订单',1.25)
  if(type==='hurt')tone(110,22,.25,.07)
  if(type==='burst'){tone(330,1320,.45);toast('超载！双倍射速 · 额外双弹道',1)}
  if(type==='rage'){tone(95,540,.44);toast('首领暴走！护盾持续 1 秒，注意交叉弹幕',1.25)}
- if(type==='boss'){tone(220,55,.66);toast(zones[g.r.z][1]+' 出现！小心红色弹幕')}
+ if(type==='boss'){tone(220,55,.66);noticeTime=0;$('#notice').hidden=true}
 }
 function music(){
  if(s.muted||!audio||clock<beat)return
@@ -77,14 +90,15 @@ function cards(){
  $('nav').innerHTML=['武器','装备','工厂'].map((n,i)=>btn('tab'+i,n,i===tab?'active':'')).join('')
  $('#cards').innerHTML=upgrades.map(([name,desc,,max,fn],i)=>{
   if(Math.floor(i/4)!==tab)return ''
-  const l=s.lv[i],next=l===max?'满级':' → '+Number(fn(l+1).toFixed(2))
-  return btn('buy'+i,'<span class="icon" style="--ink:'+pigment(i%6)+'">'+icons[i]+'</span><div><b>'+name+'</b> <i>Lv.'+l+'</i><small>'+desc+' '+Number(fn(l).toFixed(2))+next+'</small></div><span class="price" id="price'+i+'"></span>','row')
+  const l=s.lv[i],next=l===max?'满级':' → '+g.stat(i,l+1)
+  return btn('buy'+i,'<span class="icon" style="--ink:'+pigment(i%6)+'">'+icons[i]+'</span><div><b>'+name+'</b> <i>Lv.'+l+'</i><small>'+desc+' '+g.stat(i)+next+'</small></div><span class="price" id="price'+i+'"></span>','row')
  }).join('')
  const label=s.branch?branches[s.branch]+' '+g.evolution()+' 阶':'主炮进化'
- $('#detail').innerHTML=(tab===0?'主炮 Lv.2 / 5 / 9 解锁进化阶位。进化弹自动发射，可在出勤前切换。':tab===2?'扩建副线可自动分流、备弹。建成物流塔后可在战斗中自动卸货。':hints[tab])+'<div class="choices">'+btn('evolve',label,'evolve')+btn('plant','扩建 · '+s.plant+'/3')+btn('mods',s.mod<0?'核心改装':mods[s.mod][0])+'</div>'
+ $('#detail').innerHTML=(tab===0?'主炮 Lv.2 / 5 / 9 进化。E 施放专属技能，出勤前可切换分支。':tab===2?'扩建副线可自动分流、备弹。建成物流塔后可在战斗中自动卸货。':hints[tab])+'<div class="choices">'+btn('evolve',label,'evolve')+btn('plant','扩建 · '+s.plant+'/3')+btn('mods',s.mod<0?'核心改装':mods[s.mod][0])+'</div>'
  economy()
 }
 function economy(){
+ $('#office').textContent=g.labOpen()?'总部 · '+s.patents.reduce((a,b)=>a+b):'总部'
  $('#wallet').textContent=money(s.cash)
  const stock=s.stock.reduce((a,b)=>a+b,0)
  const eta=stock?'清空约 '+Math.ceil(stock/(g.stat(9)+g.auxRate()))+' 秒':'精炼售价 '+g.stat(8)+'%'
@@ -115,12 +129,17 @@ function guide(start=false){
  show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，打爆黄箭头回收罐可破甲并获得三份材料。连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。按 Q 轮换材料，右键或空格发射选中材料，留到回厂则能卖钱。用回收弹打碎金色护甲，掉落三倍压缩材料。</p><p><strong>03　支援</strong>　首领出现前，第 7、24 秒可进绿圈卸货回血，或进金圈取弹超载。两次停靠组合强化，持续到本班结束。</p><p><strong>04　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀和本区材料双目标跨局累计，达标召唤首领。首领出现红色弹道时，用回收弹直接命中可截击，冷却 4 秒。</p><p><strong>05　扩建</strong>　货款用于升级，累计加工解锁自动副武器。击败六区首领，清除母巢。按 Esc 暂停。</p>',btn('book','材料图鉴')+btn(start?'launch':'back',start?'开始第一次出勤 ▶':'返回','primary'))
 }
 function report(r){
+ if(r.contract){
+  const note=r.clear?'合约奖金 '+money(r.bonus)+(r.flawless?'（含无伤 '+money(r.flawless)+'）':'')+'　·　累计全区原料加成 +'+Math.floor(s.depth/3):'合约层数未变，调整装备后可以重试。'
+  show('深层合约　'+r.contract.level+' / 36　'+(r.clear?'完成':'撤回'),'<p>'+note+'</p>'+breakdown(r),btn('office','查看总部','primary')+btn('back','返回车间'))
+  return
+ }
  const win=r.clear&&r.z===5
  const detail=r.counts.map((n,i)=>n?'<span style="white-space:nowrap">'+types[i][0]+' × '+n+'</span>':'').filter(Boolean).join('　')
  const reason=r.clear?'区域净化完成':r.hp<=0?'耐久耗尽 · 安全撤离':r.time<=0?'本班结束':'提前返厂'
  const msg=r.clear?(win?'母巢已关闭。你把最后一枚星核装上了回收车，整座城市的灯再次亮了起来。':'新区域已开放 · '+zones[r.z+1][0]):r.boss?'首领血量重置，材料达标可直接再战。':'还需击倒 '+(r.quota-s.progress[r.z])+' 只，回收 '+(orders[r.z]-s.delivered[r.z])+' 份'+types[r.z][0]+'。'
  show(win?'★ 全区净化 · 第 '+(s.loop+1)+' 周目通关':reason,
- '<p>'+msg+(r.clear?'<br><strong>核心已解锁 · '+mods[r.z][0]+'</strong>　可在车间切换。':'')+'</p>'+breakdown(r)+'<small>'+detail+'　·　原料 ×'+(r.z+1+s.loop)+'　'+(r.bonus?'含首领奖金 '+money(r.bonus):'按当前精炼售价估算')+'</small>',
+ '<p>'+msg+(r.clear?'<br><strong>核心已解锁 · '+mods[r.z][0]+'</strong>　可在车间切换。':'')+'</p>'+breakdown(r)+'<small>'+detail+'　·　原料 ×'+r.yieldRate+'　'+(r.bonus?'含首领奖金 '+money(r.bonus):'按当前精炼售价估算')+'</small>',
  btn('map','区域地图')+btn('back','返回车间升级 ▶','primary'))
 }
 function map(){
@@ -128,13 +147,13 @@ function map(){
  btn('back','返回')+(s.won&&s.loop<99?btn('loop','开启下一周目','primary'):''))
 }
 const keys=new Set()
-let aim=null,right=false
-function release(){keys.clear();aim=null;right=false}
-function start(){
+let aim=null,right=false,queuedSkill=false
+function release(){queuedSkill=false;keys.clear();aim=null;right=false}
+function start(deep=false){
  frame=0
- release();clearFx();particles.length=0;noticeTime=0;s.help=true;g.start();save()
+ release();clearFx();particles.length=0;noticeTime=0;s.help=true;if(!g.start(deep))return;save()
  $('#base').hidden=true;modal.hidden=true;hud.hidden=false
- toast(districts[s.stage].join(' · ')+(s.stage?'　金甲怪用回收弹破甲 ×3':''),3.5)
+ if(!deep)toast(districts[s.stage].join(' · ')+(s.stage?'　金甲怪用回收弹破甲 ×3':''),3.5)
  hud.innerHTML='<div class="bar"><div id="health"></div><div id="goal"></div><div id="heat"></div><div id="toolHUD"></div><em id="timer"></em>'+btn('pause','Ⅱ')+'</div><div id="boss"></div><div class="bar bottom"><div id="bag"></div><div id="ammo"></div><div id="stats"></div>'+btn('return','返厂')+'</div>'
  updateHud()
 }
@@ -145,9 +164,10 @@ function updateHud(){
  $('#goal').innerHTML=r.boss?(r.boss.guard>0?'护盾中 · ':r.boss.lockAngle!=null&&!(r.boss.counterCD>0)?'可截击 · ':r.boss.rage?'暴走 · ':'')+q[1]+meter(r.boss.hp,r.boss.max):'击倒 '+Math.min(r.quota,s.progress[r.z]+r.kills)+' / '+r.quota+'<br>'+types[r.z][0]+' '+Math.min(orders[r.z],s.delivered[r.z]+r.local)+' / '+orders[r.z]
  $('#heat').innerHTML=(r.burst>0?'超载 '+r.burst.toFixed(1)+'s':'超载充能')+meter(r.burst>0?r.burst*25:r.heat,100)
  $('#toolHUD').textContent=r.tool.rank?toolLabel()+' · '+Math.max(0,r.tool.cd).toFixed(1)+'s':'左键引爆回收罐'
- if(r.evo)$('#toolHUD').textContent=branches[s.branch]+' · '+(r.period-r.salvos%r.period)+' 轮后强化'+(r.tool.rank?'\n'+$('#toolHUD').textContent:'')
+ if(r.evo)$('#toolHUD').textContent='E '+(s.branch===1?'爆破突进':'蓄力贯穿')+' · '+(r.skillCD>0?r.skillCD.toFixed(1)+'s':r.charge?Math.floor(r.charge/.86*100)+'%':'就绪')+(r.tool.rank?'\n'+$('#toolHUD').textContent:'')
+ $('#boss').textContent=r.boss?.trick?techniques.tips[r.z]+(r.z===5?'　'+Math.max(0,1.85-r.boss.trick.age).toFixed(1)+'s':''):''
  $('#notice').classList.toggle('lower',r.y<81)
- $('#timer').textContent=Math.ceil(r.time)+' 秒'
+ $('#timer').textContent=Math.ceil(r.time)+' 秒'+(r.contract&&!r.wounds?' ★':'')
  $('#bag').style.color=r.cargo.length===capacity(g)?gold:''
  $('#bag').innerHTML='货舱 '+r.cargo.length+' / '+capacity(g)+(r.cargo.length===capacity(g)?' · 满':'')+meter(r.cargo.length,capacity(g))
  $('#ammo').innerHTML=id==null?'靠近残骸吸取':'<em>'+types[id][0]+(r.free?' 免费×'+r.free:r.packed.at(-1)===3?' ×3':'')+' · '+types[id][1]+'</em>　右键 / 空格'+(r.free?'':'　Q 切换')
@@ -158,7 +178,7 @@ function updateHud(){
 }
 function pause(){
  release()
- show('暂停出勤','<p>移动 WASD　·　左键瞄准　·　空格发射回收弹</p><p>红线出现时让回收弹直接命中首领，可取消本次弹幕并超载，冷却 4 秒。首领出现前，第 7、24 秒开放支援站。每次开放 12 秒，站稳 0.38 秒停靠。绿站卸货、修复 2 点、全场吸附 5 秒。金站补给 8 发免费弹并超载 4 秒。</p>'+routes.map(([name,desc],i)=>'<p><strong>'+['绿＋绿','绿＋金','金＋金'][i]+'　'+name+'</strong>　'+desc+'</p>').join(''),btn('return','提前返厂')+btn('resume','继续出勤','primary'))
+ show('暂停出勤','<p>移动 WASD　·　左键瞄准　·　空格发射回收弹</p><p>进化后按 E 突进，轨炮按住 E 蓄力，松开发射。红线出现时让回收弹直接命中首领，可取消本次弹幕并超载，冷却 4 秒。首领出现前，第 7、24 秒开放支援站。每次开放 12 秒，站稳 0.38 秒停靠。绿站卸货、修复 2 点、全场吸附 5 秒。金站补给 8 发免费弹并超载 4 秒。</p>'+routes.map(([name,desc],i)=>'<p><strong>'+['绿＋绿','绿＋金','金＋金'][i]+'　'+name+'</strong>　'+desc+'</p>').join(''),btn('return','提前返厂')+btn('resume','继续出勤','primary'))
 }
 function finish(r){
  noticeTime=0;$('#notice').hidden=true;release();save()
@@ -198,6 +218,14 @@ function act(a){
   }
   cards();save();tone(520,1200,.24);return
  }
+ if(a.startsWith('patent')){
+  if(!g.invest(+a.slice(6)))return toast('资金不足或已达当前上限')
+  save();economy();officeStatus();tone(380,1280,.28);return
+ }
+ if(a.startsWith('auto')&&s.plant===3&&g.labOpen()){
+  s.auto=+a.slice(4);save();officePanel();return
+ }
+ if(a.startsWith('floor')){s.floor=+a.slice(5);save();officePanel();return}
  if(a.startsWith('branch')){
   if(!g.evolution())return toast('先将脉冲枪升至 Lv.2')
   s.branch=+a.slice(6);base();toast('已装配 '+branches[s.branch]);return
@@ -223,6 +251,8 @@ function act(a){
  case 'mods':show('核心改装 · 选择一枚装备','<div id="modlist">'+mods.map(([name,info],i)=>
   '<button data-do="chip'+i+'" class="row '+(s.mod===i?'active':'')+'" '+(!s.loop&&!s.won&&i>=s.open?'disabled':'')+'><div>'+name+'　·　'+zones[i][1]+'<small>'+info+'</small></div></button>').join('')+'</div><small>击败对应首领后解锁。核心加成在基础属性之外计算。</small>',btn('back','返回'));break
  case 'line':linePanel();break
+ case 'office':officePanel();break
+ case 'deep':start(true);break
  case 'evolve':evolvePanel();break
  case 'plant':plantPanel();break
  case 'expand':
@@ -262,6 +292,7 @@ document.onkeydown=e=>{
   updateHud()
  }
  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
+ if(e.code==='KeyE'&&!e.repeat)queuedSkill=true
  if(e.code==='Space'&&!e.repeat){g.r.manual=!!aim;g.special()}
  keys.add(e.code)
 }
@@ -282,7 +313,8 @@ window.onblur=()=>{if(g.r&&modal.hidden)pause();save()}
 window.onpagehide=save
 function input(){
  const down=(a,b)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b))
- return {x:down('D','Right')-down('A','Left'),y:down('S','Down')-down('W','Up'),aim,alt:right||keys.has('Space')}
+ const skill=queuedSkill||keys.has('KeyE');queuedSkill=false
+ return {x:down('D','Right')-down('A','Left'),y:down('S','Down')-down('W','Up'),aim,skill,alt:right||keys.has('Space')}
 }
 function loop(now){
  const dt=Math.min(.1,(now-stamp)/1000);stamp=now
@@ -320,7 +352,7 @@ function loop(now){
    if(running)belt+=dt*Math.min(4,g.stat(9))
    if(shipments.some(b=>!b.pack&&!b.lane&&clock-b.at<.94))beltOut+=dt*2.83
    if(frame%2===0){sky(clock,s.stage);machine()}
-   if(sale||prior!==s.reserve){economy();ledger();plantStatus()}
+   if(sale||prior!==s.reserve){economy();ledger();plantStatus();officeStatus()}
   }
  }
  frame++;requestAnimationFrame(loop)
@@ -342,14 +374,14 @@ function advice(r){
  return list.find(([ok,i])=>ok&&Number.isFinite(g.cost(i)))
 }
 function breakdown(r){
- const value=r.counts.reduce((sum,n,i)=>sum+n*Math.round(types[i][2]*6*g.stat(8)/100),0)*(1+r.z+s.loop)
+ const value=r.counts.reduce((sum,n,i)=>sum+n*Math.round(types[i][2]*6*g.stat(8)/100),0)*r.yieldRate
  const pick=advice(r)
  const path=r.stops.map(i=>i?'武装':'卸货').join(' → ')
  const label=r.route>=0?routes[r.route][0]:path||'未停靠'
  const kpi=(name,n)=>'<div><small>'+name+'</small><b>'+n+'</b></div>'
  const summary='<div class="metrics">'+kpi('本班击倒',r.kills)+kpi('破甲',r.armored)+kpi('峰值连击',r.peak)+kpi('发射耗材',r.spent)+kpi('引爆',r.detonations)+'</div>'
  const finance='<div class="line"><span>立即入账　<em>'+money(r.pay+r.bonus)+'</em></span><span>全部出售估值　<strong>'+money(value)+'</strong></span></div>'
- const freight='<p>'+label+'　·　截击 '+r.counters+' 次　·　已转运 '+r.shipped+' 箱　·　随身 '+r.cargo.length+' 箱　·　合计 '+r.units+' 份</p>'
+ const freight='<p>'+(r.invested?'自动投资 '+money(r.invested)+'　':'')+label+'　·　截击 '+r.counters+' 次　·　已转运 '+r.shipped+' 箱　·　随身 '+r.cargo.length+' 箱　·　合计 '+r.units+' 份</p>'
  if(!pick)return summary+finance+freight
  const [,i,reason]=pick
  return summary+finance+freight+btn('focus'+i,'<span>'+reason+'</span><b>'+upgrades[i][0]+'　'+money(g.cost(i))+' ▸</b>','focus')
@@ -385,8 +417,8 @@ function evolvePanel(){
  const tier=g.evolution()
  const status=tier?'当前 '+tier+' 阶 · 每 '+(7-tier)+' 轮齐射加发一次，中心弹可破甲。':'主炮达到 Lv.2 后可免费换装，保留所有基础强化。'
  show('主炮进化 · '+branches[s.branch],'<p>'+status+'</p>'+[
-  ['熔芯霰炮','近身清群','扇面追加 5 / 7 / 9 枚弹丸，贴身可多发命中。'],
-  ['极光轨炮','远程穿透','追加 3 / 3.6 / 4.2 倍伤害的轨道弹，贯穿 4 / 5 / 6 个目标。']
+  ['熔芯霰炮','近身清群','E 沿移动方向突进并爆破，短暂无敌、吸货。命中 3 只冷却减半。'],
+  ['极光轨炮','远程穿透','按住 E 蓄力，左键瞄准，松开或蓄满贯穿全线。每穿一只增伤 35%，最多四层。']
  ].map(([name,tag,desc],i)=>btn('branch'+(i+1),'<b>'+name+'　'+tag+'</b><small>'+desc+'</small>',s.branch===i+1?'path active':'path')).join('')+'<p>Lv.2 → Lv.5 → Lv.9　每阶缩短一轮间隔，三阶全弹破甲。锁定回收罐时优先引爆。</p>',btn('branch0','装回脉冲枪')+btn('back','返回','primary'))
 }
 function plantStatus(){
@@ -399,7 +431,30 @@ function plantPanel(){
  const names=['分拣副线','双速机组','自动物流塔']
  const more=['增加主线一半产能，解锁自动分流和备弹。','副线提速至与主线相同。','货舱满载时自动转运前半舱，冷却 8 秒。']
  const build=s.plant===3?btn('relay','满仓自动转运　'+(s.relay?'已开启':'已关闭'),s.relay?'active':''):btn('expand','建造 '+names[s.plant]+'　'+money(g.expansion()),'primary')
- const policy=s.plant?'<div class="choices">'+['积压优先','高价优先','自动备弹'].map((n,i)=>btn('policy'+i,n,i===s.policy?'active':'')).join('')+'</div><p>'+['优先出售数量最多的原料。','优先出售单价最高的原料。','副线用积压原料一比一备弹，不计销量。备满后恢复出售。'][s.policy]+'</p>':''
+ const policy=s.plant?'<div class="choices">'+['积压优先','高价优先','自动备弹','智能分拣'].map((n,i)=>btn('policy'+i,n,i===s.policy?'active':'')).join('')+'</div><p>'+['优先出售数量最多的原料。','优先出售单价最高的原料。','副线用积压原料一比一备弹，不计销量。备满后恢复出售。','优先用最便宜的原料备弹，满 8 发自动改卖高价货。'][s.policy]+'</p>':''
  show('车间扩建　'+s.plant+' / 3','<p id="plantState"></p>'+names.map((n,i)=>'<div class="facility '+(i<s.plant?'built':'')+'"><b>0'+(i+1)+'　'+n+'</b><span>'+more[i]+'</span></div>').join('')+policy+'<p>主线 '+g.stat(9)+' 件/秒　+　副线 '+g.auxRate()+' 件/秒。备弹下次出勤自动装填为当地回收弹，未用完的备弹不跨班。</p>',build+btn('line','生产明细')+btn('back','返回'))
  plantStatus()
+}
+const departments=['火力','精炼','物流']
+function officeStatus(){
+ if(modal.hidden||!$('#budget'))return
+ $('#budget').textContent='资金 '+money(s.cash)+'　·　每项上限 '+g.patentCap()+' 级　·　全区原料 +'+Math.floor(s.depth/3)
+ const stats=['伤害 ×'+(1.095**s.patents[0]).toFixed(2),'售价 '+g.stat(8)+'%','总产能 '+(g.stat(9)+g.auxRate())+'/秒']
+ departments.forEach((_,i)=>{
+  const row=$('[data-do="patent'+i+'"]'),cost=g.price(i)
+  row.disabled=!Number.isFinite(cost)
+  row.querySelector('b').textContent=departments[i]+' Lv.'+s.patents[i]+'　'+stats[i]
+  row.querySelector('em').textContent=row.disabled?'达上限':money(cost)
+  row.querySelector('meter').value=s.patents[i]
+ })
+}
+function officePanel(){
+ if(!g.labOpen())return show('总部 · 长期研究','<p>打通沉铁车站后，可将金币投资到火力、精炼和物流。研究等级跨周目保留。</p><p>建成物流塔可自动投资。首次通关六区后，开放 36 层深层合约。</p>',btn('back','返回'))
+ const c=g.contract()
+ const desc=['每级主炮伤害乘 1.095','每级售价增加 15 个百分点','每级基础产能 +16%，加快满仓转运']
+ const rows=departments.map((_,i)=>btn('patent'+i,'<div><b></b><small>'+desc[i]+'</small></div><meter min="0" max="'+g.patentCap()+'"></meter><em></em>','row study')).join('')
+ const auto=s.plant===3?'<div class="choices">'+['手动','投火力','投精炼','投物流','均衡'].map((n,i)=>btn('auto'+i,n,s.auto===i?'active':'')).join('')+'</div><div class="choices"><span>保留资金</span>'+[0,5000,25000].map((n,i)=>btn('floor'+i,num(n),i===s.floor?'active':'')).join('')+'</div><small>先选保留资金，再开启自动投资。每次车间成交或交班买一级，均衡优先补最低项。</small>':'<p>建成自动物流塔可解锁自动投资与资金保留。</p>'
+ const next=c?'第 '+c.level+' 层　'+zones[c.z][1]+' · 35 秒 · '+money(c.bonus)+'　无伤 +25%':s.depth===36?'全部 36 层已完成':'首次通关六区后解锁 36 层合约'
+ show('总部研究　·　跨周目保留','<strong id="budget"></strong>'+rows+auto+'<div class="contract"><b>'+next+'</b><small>每过 2 层，研究上限 +1。每过 3 层，所有区域原料倍率 +1。</small></div>',btn('plant','车间扩建')+btn('back','返回')+(c?btn('deep','挑战合约 ▶','primary'):''))
+ officeStatus()
 }

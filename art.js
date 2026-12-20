@@ -81,7 +81,7 @@ function field(g,t,dt){
  ctx.save();updateCamera(g,t,dt)
  backdrop(r.z,t)
  for(const tank of r.tanks)tankArt(tank,t)
- stations(r,t);warningArt(r)
+ stations(r,t);warningArt(r);signature(r)
  ring(r.x,r.y,g.stat(4),r.cargo.length<capacity(g)?'#60ffdc55':'#ffbf4255')
  for(const d of r.drops)crate(d,t)
  for(const e of r.debris)actor(e,r,t)
@@ -117,7 +117,7 @@ function field(g,t,dt){
  for(let i=0;i<g.stat(10);i++){
   const p=g.drone(i);rect(p.x-4,p.y-3,9,6,steel);rect(p.x-3,p.y-1,7,2,aqua)
  }
- showImpacts(dt)
+ specialArt(r);showImpacts(dt)
  if(r.hurt>0)ring(r.x,r.y,14,r.hitTime>0?'#ff7291':aqua)
  const back=Math.sin(r.aim)<-.62
  if(back)weaponBarrel(g,t)

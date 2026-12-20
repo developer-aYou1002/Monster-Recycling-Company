@@ -3,8 +3,8 @@ function validated(raw){
  const api=typeof module==='undefined'?{fresh,zones,mods,orders,upgrades}:{...require('./game'),...require('./contracts')}
  const data=JSON.parse(raw),model=api.fresh()
  // 1.0 与 1.1 存档沿用累计生产记录，默认装配第一份图纸。
- for(const field of ['branch','plant','policy','reserve','relay'])if(data[field]===undefined)data[field]=model[field]
- if(data.plant>3||data.branch>2||data.policy>2||data.reserve>8||(!data.plant&&(data.reserve||data.policy))||(data.relay&&data.plant<3))throw Error('车间')
+ for(const field of ['patents','auto','floor','depth','branch','plant','policy','reserve','relay'])if(data[field]===undefined)data[field]=model[field]
+ if(data.plant>3||data.branch>2||data.policy>3||data.reserve>8||(!data.plant&&(data.reserve||data.policy))||(data.relay&&data.plant<3))throw Error('车间')
  if(data.tool===undefined)data.tool=0
  if(data.tool>2)throw Error('副武器')
  const validNum=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max
@@ -17,6 +17,10 @@ function validated(raw){
   }else if(!(field==='mod'&&n===-1)&&!validNum(n))throw Error(field)
   model[field]=n
  }
+ const cap=model.loop||model.won?12+Math.floor(model.depth/2):6
+ if(model.patents.some(n=>n>cap)||model.depth>36||model.auto>4||model.floor>2||
+   model.auto&&model.plant!==3||model.depth&&!model.won&&!model.loop||
+   (model.patents.some(Boolean)||model.auto)&&!model.loop&&model.open<3)throw Error('总部')
  if(model.stage>model.open||model.open>=api.zones.length||model.mod>=api.mods.length||model.loop>99)throw Error('区域')
  if(model.won&&model.open!==5)throw Error('结局')
  if(!model.loop&&!model.won&&model.mod>=model.open)throw Error('核心')

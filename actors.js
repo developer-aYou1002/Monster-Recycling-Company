@@ -37,7 +37,7 @@ function guardian(e,t){
  const frame=e.guard>0?20+(Math.floor(e.anim)%4):e.recovery>0?16+Math.min(3,Math.floor((.26-e.recovery)*4/.26)):
   wind?8+clamp(Math.floor(8*(1-e.cd/.52)),0,7):Math.floor(e.anim)%8
  ctx.save()
- ctx.translate(Math.round(e.x),Math.round(e.y))
+ ctx.translate(Math.round(e.x),Math.round(e.y-(e.trick?.lift||0)))
  if(wind){
   const u=clamp(1-e.cd/.52,0,1)
   for(const shot of pattern(e,e.lockAngle)){
@@ -52,4 +52,80 @@ function guardian(e,t){
  ctx.filter='none'
  if(e.guard>0){disk(0,0,32,'#72dfff41');ring(0,0,32,'#bdeefe')}
  ctx.restore()
+}
+// 危险区在角色下层，准星和技能轨迹在上层。所有半径均使用战斗坐标。
+function signature(r){
+ const e=r.boss,h=e?.trick
+ if(!h)return
+ const t=h.age,warn='#ffb557',red='#ff627e'
+ function zone(x,y,d,f){
+  disk(x,y,d,f>=1?'#ff3d555e':'#ffb84a26')
+  ring(x,y,d,f>=1?red:warn)
+  ring(x,y,Math.min(1,f)*d,f>=1?'#ffdb88':'#ffede4bb')
+ }
+ if(h.id===0)zone(h.tx,h.ty,39,t/.99)
+ if(h.id===1){
+  line(h.x,h.y,h.endX,h.endY,'#fe4f8344',36)
+  for(let k of [-17,17]){
+   const u=k*Math.sin(h.a),v=-k*Math.cos(h.a)
+   line(h.x+u,h.y+v,h.endX+u,h.endY+v,t<.72?warn:red,1)
+  }
+  for(let i=0;i<6;i++){
+   const f=(i+t*5)%6/6,q=t>1.1?1-f:f
+   gemMark(h.x+(h.endX-h.x)*q,h.y+(h.endY-h.y)*q,3,warn)
+  }
+ }
+ if(h.id===2&&!h.broken){
+  for(let j=-12;j<=12;j++){
+   const a=h.a+j*.108
+   rect(e.x+33*Math.cos(a)-2,e.y+33*Math.sin(a)-2,4,4,j%2?aqua:'#dffcff')
+  }
+  gemMark(e.x-29*Math.cos(h.a),e.y-29*Math.sin(h.a),5,gold)
+ }
+ if(h.id===3)for(const p of h.pools)if(t-p.at<2.35)zone(p.x,p.y,25,(t-p.at)/.62)
+ if(h.id===4){
+  ring(e.x,e.y,48,aqua)
+  for(let k of [-1,1]){
+   const u=Math.cos(h.rotation)*k,v=Math.sin(h.rotation)*k
+   const x=e.x+48*u,y=e.y+48*v,X=e.x+132*u,Y=e.y+132*v
+   line(x,y,X,Y,t<.8?'#ffcb6344':'#f2426e88',14)
+   line(x,y,X,Y,t<.8?warn:'#fff0b2',t<.8?1:3)
+   disk(X,Y,3,red)
+  }
+ }
+ if(h.id===5){
+  const d=distance(e,r)
+  ring(e.x,e.y,55,aqua);ring(e.x,e.y,116,aqua)
+  for(let j=0;j<32;j++){
+   const a=j*TAU/32+t*.4
+   const radius=116+40*(1-t/1.85)
+   if(!h.hit)rect(e.x+Math.cos(a)*radius,e.y+Math.sin(a)*radius,2,2,red)
+   rect(e.x+Math.cos(a)*85,e.y+Math.sin(a)*85,2,2,aqua)
+  }
+  if(!h.hit)ring(r.x,r.y,17,d>=55&&d<=116?aqua:red)
+ }
+}
+function gemMark(x,y,n,c){
+ for(let j=-n;j<=n;j++){const w=n-Math.abs(j);rect(x-w,y+j,2*w+1,1,c)}
+}
+function specialArt(r){
+ const p=r.trail
+ if(p){
+  ctx.save();ctx.globalAlpha=clamp(p.left*4,0,1)
+  line(p.x,p.y,p.tx,p.ty,p.blast?'#ff933977':'#4eeaff77',p.blast?24:p.width*2)
+  line(p.x,p.y,p.tx,p.ty,p.blast?gold:'#e1ffff',4)
+  if(p.blast){
+   const d=44*(1-(p.left/.28)**3)
+   ring(p.tx,p.ty,d,'#fff7ab');ring(p.tx,p.ty,d+1,'#ff9c43')
+   for(let j=0;j<14;j++)gemMark(p.tx+Math.cos(j*TAU/14)*d,p.ty+Math.sin(j*TAU/14)*d,2,gold)
+  }
+  ctx.restore()
+ }
+ if(!r.charge)return
+ const a=r.aim,c=r.charge/.86
+ for(let k of [-1,1]){
+  const w=k*(13-10*c),x=r.x+w*Math.sin(a),y=r.y-w*Math.cos(a)
+  line(x,y,x+560*Math.cos(a),y+560*Math.sin(a),'#64fffab5')
+ }
+ disk(r.x+24*Math.cos(a),r.y+24*Math.sin(a),2+Math.floor(6*c),'#ddffff')
 }

@@ -93,6 +93,44 @@ const path=require('node:path')
   await click('designs');await shot('research');await click('back')
  }
  await click('mods');await shot('chips');await click('chip5')
+ if(process.env.DEEP){
+  await click('plant')
+  for(let i=0;i<3;i++)await click('expand')
+  await click('policy3');await click('relay');await click('back')
+  await click('office');await click('floor2');await click('auto4')
+  await shot('office');await click('back')
+  assert(await run(()=>s.plant===3&&s.auto===4&&s.policy===3&&s.relay))
+  for(let level=1;level<=36;level++){
+   await click('evolve');await click('branch'+(level%2?1:2))
+   await click('office');await click('deep')
+   const result=await run(()=>{
+    const press=(code,on)=>document.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code}))
+    const hud=document.querySelector('#hud'),b=hud.getBoundingClientRect()
+    function aimAt(e,kind){
+     hud.dispatchEvent(new PointerEvent(kind,{pointerId:1,clientX:b.x+b.width*e.x/480,clientY:b.y+b.height*e.y/270,bubbles:true}))
+    }
+    press('KeyE',true);press('Space',true)
+    let casts=0,elapsed=0
+    for(let n=0;n<370&&g.r;n++){
+     const r=g.r,t=r.elapsed*1.6
+     press('KeyD',Math.cos(t)>.2);press('KeyA',Math.cos(t)<-.2)
+     press('KeyS',Math.sin(t)>.2);press('KeyW',Math.sin(t)<-.2)
+     aimAt(r.boss,n?'pointermove':'pointerdown')
+     casts=r.casts;elapsed=r.elapsed
+     nextFrame()
+    }
+    for(let i=0;i<32;i++)nextFrame()
+    return [s.depth,casts,Math.round(elapsed*10)/10,s.cash,s.patents,s.lv[0]]
+   })
+   console.log('合约',level,JSON.stringify(result))
+   assert.equal(result[0],level);assert(result[1]>0)
+   if(level===36)await shot('lastContract')
+   await click('back');await click('tab0')
+   if(await run(()=>s.cash>=g.cost(0)))await click('buy0')
+  }
+  await click('office');assert.equal(await page.locator('[data-do="deep"]').count(),0)
+  await click('back')
+ }
  await click('options')
  const download=page.waitForEvent('download')
  await click('export')
@@ -104,6 +142,7 @@ const path=require('node:path')
  assert(await run(()=>s.mod===5&&s.won&&s.open===5))
  await click('map');await click('loop');await click('again')
  assert(await run(()=>s.loop===1&&s.open===0&&s.stage===0&&s.mod===5&&!s.won))
+ if(process.env.DEEP)assert(await run(()=>s.depth===36&&s.patents[0]>0&&s.auto===4&&s.policy===3))
  await click('go');await run(()=>nextFrame());await click('return');await click('back')
  await click('options');await click('reset');await click('erase')
  assert(await run(()=>s.loop===0&&s.kills===0&&!s.help))

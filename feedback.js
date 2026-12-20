@@ -220,7 +220,7 @@ function showFinale(dt){
   ctx.textAlign='center';ctx.font='bold 14px sans-serif'
   ctx.fillStyle='#fff4d5';ctx.fillText(zones[id][1]+'  ·  已击破',240,150)
   ctx.font='bold 10px sans-serif';ctx.fillStyle=c
-  ctx.fillText('回收核心  /  '+mods[id][0],240,168)
+  ctx.fillText(v.result.contract?'深层合约  /  '+v.result.contract.level+' 层完成':'回收核心  /  '+mods[id][0],240,168)
   ctx.globalAlpha=1
  }
  if(u>.31+v.note*.13&&v.note<4){
