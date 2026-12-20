@@ -57,6 +57,15 @@ const path=require('node:path')
   assert(await run(()=>!g.r&&!modal.hidden))
   if(win)await shot('victory')
   await click('back')
+  if(process.env.SWAP){
+   const tool=await run(()=>s.stage>=4?2:s.stage>=2?1:0)
+   if(await run(()=>s.tool)!==tool){
+    await click('designs')
+    await shot('design'+tool)
+    if(await page.locator('[data-do="equip'+tool+'"]').count())await click('equip'+tool)
+    else await click('back')
+   }
+  }
   if(runs===2){
    const before=await run(()=>JSON.stringify(s))
    await page.reload()
@@ -74,6 +83,10 @@ const path=require('node:path')
   })
  }
  assert(win);assert.equal(seen.size,6)
+ if(process.env.SWAP){
+  assert(await run(()=>s.tool===2))
+  await click('designs');await shot('research');await click('back')
+ }
  await click('mods');await shot('chips');await click('chip5')
  await click('options')
  const download=page.waitForEvent('download')

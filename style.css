@@ -81,3 +81,11 @@ strong{color:#70fbdc}
 .row.suggest{border-color:#7dfcda}
 #stats{color:#9ef7dc;max-width:23cqw;text-align:center;font-size:1.05cqw}
 #hud .bottom{gap:.45cqw;font-size:1.15cqw}
+.design{display:flex;align-items:center;justify-content:space-between;background:#292c47;padding:1cqw 1.2cqw;border-radius:.4cqw;margin:.6cqw 0}
+.design small{color:#ccd3e9;font-size:1.14cqw;line-height:1.65}
+.design button{margin:0}
+#tools{color:#8af5d1}
+#factory .line{gap:.24cqw}
+#factory .line span{font-size:1.18cqw}
+#toolHUD{font-size:1.08cqw;color:#b1fddf}
+#hud:not([hidden]) ~ #notice.lower{top:auto;bottom:6cqw}

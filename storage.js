@@ -2,6 +2,9 @@
 function validated(raw){
  const api=typeof module==='undefined'?{fresh,zones,mods,orders,upgrades}:{...require('./game'),...require('./contracts')}
  const data=JSON.parse(raw),model=api.fresh()
+ // 1.0 与 1.1 存档沿用累计生产记录，默认装配第一份图纸。
+ if(data.tool===undefined)data.tool=0
+ if(data.tool>2)throw Error('副武器')
  const validNum=(n,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=max
  for(const [field,value] of Object.entries(model)){
   const n=data[field]

@@ -14,7 +14,7 @@ function save(){
  try{localStorage.setItem(key,JSON.stringify(s))}
  catch{if(!failed)toast('浏览器禁止存档，本次进度仅在当前页面保留');failed=true}
 }
-let noticeTime=0,audio,lastTone=0,beat=0
+let lastBounce=0,noticeTime=0,audio,lastTone=0,beat=0
 function toast(text,seconds=1.6){
  $('#notice').hidden=false;$('#notice').textContent=text;noticeTime=seconds
 }
@@ -27,6 +27,9 @@ function tone(freq,end,dur=.08,vol=.035,wave='square'){
 }
 function eventFx(type,e,d){
  effect(type,e,d)
+ if(type==='tank'){tone(170,24,.46,.09,'sawtooth');tone(82,25,.52,.12,'sine')}
+ if(type==='bounce'&&clock-lastBounce>.09){lastBounce=clock;tone(510,950,.1,.025,'triangle')}
+ if(type==='arc')tone(740,70,.17,.02,'sawtooth')
  if(type==='call')toast('进入光圈停留片刻 · 绿站卸货修复，金站弹药超载',2.6)
  if(type==='ship'||type==='supply'){
   const r=g.r
@@ -64,7 +67,7 @@ function cards(){
  $('#cards').innerHTML=upgrades.map(([name,desc,,max,fn],i)=>{
   if(Math.floor(i/4)!==tab)return ''
   const l=s.lv[i],next=l===max?'满级':' → '+Number(fn(l+1).toFixed(2))
-  return btn('buy'+i,'<span class="icon" style="--ink:'+zones[i%6][4]+'">'+icons[i]+'</span><div><b>'+name+'</b> <i>Lv.'+l+'</i><small>'+desc+' '+Number(fn(l).toFixed(2))+next+'</small></div><span class="price" id="price'+i+'"></span>','row')
+  return btn('buy'+i,'<span class="icon" style="--ink:'+pigment(i%6)+'">'+icons[i]+'</span><div><b>'+name+'</b> <i>Lv.'+l+'</i><small>'+desc+' '+Number(fn(l).toFixed(2))+next+'</small></div><span class="price" id="price'+i+'"></span>','row')
  }).join('')
  $('#detail').innerHTML=hints[tab]+btn('mods','核心改装　·　'+(s.mod<0?'击败首领解锁':mods[s.mod][0]))
  economy()
@@ -73,7 +76,7 @@ function economy(){
  $('#wallet').textContent=money(s.cash)
  const stock=s.stock.reduce((a,b)=>a+b,0)
  const eta=stock?'清空约 '+Math.ceil(stock/g.stat(9))+' 秒':'精炼售价 '+g.stat(8)+'%'
- $('#factory').innerHTML='<div class="line"><span><strong>●</strong>　回收车间</span><span>待加工　'+num(stock)+' 件</span><span class="gold">'+g.stat(9)+' 件 / 秒</span>'+btn('line','生产明细')+'</div><small>累计销售 '+money(s.sales)+'　·　'+eta+'　·　出勤 '+s.runs+' 次</small>'
+ $('#factory').innerHTML='<div class="line"><span><strong>●</strong>　回收车间</span><span>待加工　'+num(stock)+' 件</span><span class="gold">'+g.stat(9)+' 件 / 秒</span>'+'<button id="tools" data-do="designs">⚙ '+toolLabel()+'</button>'+btn('line','生产明细')+'</div><small>累计销售 '+money(s.sales)+'　·　'+eta+'　·　出勤 '+s.runs+' 次</small>'
  for(let i=tab*4;i<tab*4+4;i++){
   const p=$('#price'+i),cost=g.cost(i)
   p.textContent=cost===Infinity?'MAX':money(cost)
@@ -91,7 +94,7 @@ function show(title,content,actions){
  modal.hidden=false
 }
 function guide(start=false){
- show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。按 Q 轮换材料，右键或空格发射选中材料，留到回厂则能卖钱。用回收弹打碎金色护甲，掉落三倍压缩材料。</p><p><strong>03　支援</strong>　首领出现前，第 7、24 秒可进绿圈卸货回血，或进金圈取弹超载。两次停靠组合强化，持续到本班结束。</p><p><strong>04　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀和本区材料双目标跨局累计，达标召唤首领。首领血量每局重置。</p><p><strong>05　扩建</strong>　赚到的货款可升级武器、装备和工厂。击败六区首领，清除母巢。按 Esc 暂停。</p>',btn('book','材料图鉴')+btn(start?'launch':'back',start?'开始第一次出勤 ▶':'返回','primary'))
+ show('新员工手册 · 出勤指南','<p><strong>01　猎捕</strong>　WASD 或方向键移动，自动射击最近目标。按住左键手动瞄准，打爆黄箭头回收罐可破甲并获得三份材料。连续击杀触发超载。</p><p><strong>02　回收</strong>　靠近彩色残骸自动入库。按 Q 轮换材料，右键或空格发射选中材料，留到回厂则能卖钱。用回收弹打碎金色护甲，掉落三倍压缩材料。</p><p><strong>03　支援</strong>　首领出现前，第 7、24 秒可进绿圈卸货回血，或进金圈取弹超载。两次停靠组合强化，持续到本班结束。</p><p><strong>04　交班</strong>　倒计时结束或耐久耗尽自动回厂，保留全部收获。击杀和本区材料双目标跨局累计，达标召唤首领。首领血量每局重置。</p><p><strong>05　扩建</strong>　货款用于升级，累计加工解锁自动副武器。击败六区首领，清除母巢。按 Esc 暂停。</p>',btn('book','材料图鉴')+btn(start?'launch':'back',start?'开始第一次出勤 ▶':'返回','primary'))
 }
 function report(r){
  const win=r.clear&&r.z===5
@@ -114,7 +117,7 @@ function start(){
  release();particles.length=0;noticeTime=0;s.help=true;save();g.start()
  $('#base').hidden=true;modal.hidden=true;hud.hidden=false
  toast(districts[s.stage].join(' · ')+(s.stage?'　金甲怪用回收弹破甲 ×3':''),3.5)
- hud.innerHTML='<div class="bar"><div id="health"></div><div id="goal"></div><div id="heat"></div><em id="timer"></em>'+btn('pause','Ⅱ')+'</div><div id="boss"></div><div class="bar bottom"><div id="bag"></div><div id="ammo"></div><div id="stats"></div>'+btn('return','返厂')+'</div>'
+ hud.innerHTML='<div class="bar"><div id="health"></div><div id="goal"></div><div id="heat"></div><div id="toolHUD"></div><em id="timer"></em>'+btn('pause','Ⅱ')+'</div><div id="boss"></div><div class="bar bottom"><div id="bag"></div><div id="ammo"></div><div id="stats"></div>'+btn('return','返厂')+'</div>'
  updateHud()
 }
 function updateHud(){
@@ -123,6 +126,8 @@ function updateHud(){
  $('#health').innerHTML='耐久 '+r.hp+' / '+g.stat(3)+meter(r.hp,g.stat(3))
  $('#goal').innerHTML=r.boss?(r.boss.guard>0?'护盾中 · ':r.boss.rage?'暴走 · ':'')+q[1]+meter(r.boss.hp,r.boss.max):'击倒 '+Math.min(r.quota,s.progress[r.z]+r.kills)+' / '+r.quota+'<br>'+types[r.z][0]+' '+Math.min(orders[r.z],s.delivered[r.z]+r.local)+' / '+orders[r.z]
  $('#heat').innerHTML=(r.burst>0?'超载 '+r.burst.toFixed(1)+'s':'超载充能')+meter(r.burst>0?r.burst*25:r.heat,100)
+ $('#toolHUD').textContent=r.tool.rank?toolLabel()+' · '+Math.max(0,r.tool.cd).toFixed(1)+'s':'左键引爆回收罐'
+ $('#notice').classList.toggle('lower',r.y<81)
  $('#timer').textContent=Math.ceil(r.time)+' 秒'
  $('#bag').style.color=r.cargo.length===capacity(g)?gold:''
  $('#bag').innerHTML='货舱 '+r.cargo.length+' / '+capacity(g)+(r.cargo.length===capacity(g)?' · 满':'')+meter(r.cargo.length,capacity(g))
@@ -143,7 +148,7 @@ function linePanel(){
 function ledger(){
  const panel=$('#ledger')
  if(!panel||modal.hidden)return
- panel.innerHTML=types.map(([name,,v],i)=>'<div class="line"><span style="color:'+zones[i][4]+'">'+name+' → '+products[i]+'</span>库存 '+s.stock[i]+'　已售 '+s.crafted[i]+'<em>'+money(Math.round(6*v*g.stat(8)/100))+' / 件</em></div>').join('')
+ panel.innerHTML=types.map(([name,,v],i)=>'<div class="line"><span style="color:'+pigment(i)+'">'+name+' → '+products[i]+'</span>库存 '+s.stock[i]+'　已售 '+s.crafted[i]+'<em>'+money(Math.round(6*v*g.stat(8)/100))+' / 件</em></div>').join('')
 }
 function options(){
  show('设置与记录','<p>总击倒 '+num(s.kills)+'　·　最佳连击 '+s.best+'　·　出勤 '+s.runs+' 次</p><p>自动保存到当前浏览器。关卡中关闭页面会丢失本班收获。</p>',btn('mute',s.muted?'开启声音':'关闭声音')+btn('calm',s.calm?'恢复特效':'减少特效')+btn('export','导出')+btn('import','导入')+btn('reset','重置存档')+btn('back','返回','primary'))
@@ -156,6 +161,11 @@ function act(a){
   const i=+a.slice(3)
   if(!g.buy(i))return toast(g.cost(i)===Infinity?'已满级':'还差 '+money(g.cost(i)-s.cash))
   cards();save();tone(520,1200,.24);return
+ }
+ if(a.startsWith('equip')){
+  const id=+a.slice(5)
+  if(research(s,id)){s.tool=id;save();base();toast('装配成功 · '+toolLabel())}
+  return
  }
  if(a.startsWith('focus')){
   const i=+a.slice(5)
@@ -173,10 +183,11 @@ function act(a){
   '<button data-do="chip'+i+'" class="row '+(s.mod===i?'active':'')+'" '+(!s.loop&&!s.won&&i>=s.open?'disabled':'')+'><div>'+name+'　·　'+zones[i][1]+'<small>'+info+'</small></div></button>').join('')+'</div><small>击败对应首领后解锁。核心加成在基础属性之外计算。</small>',btn('back','返回'));break
  case 'line':linePanel();break
  case 'options':options();break
+ case 'designs':designs();break
  case 'mute':s.muted=!s.muted;save();options();break
  case 'calm':s.calm=!s.calm;save();options();break
  case 'guide':guide();break
- case 'book':show('材料图鉴',types.map(([n,f],i)=>'<div class="line"><span style="color:'+zones[i][4]+'">'+n+'</span>'+f+'<em>单价 '+money(Math.round(types[i][2]*6*g.stat(8)/100))+'</em></div>').join(''),btn('guide','返回手册'));break
+ case 'book':show('材料图鉴',types.map(([n,f],i)=>'<div class="line"><span style="color:'+pigment(i)+'">'+n+'</span>'+f+'<em>单价 '+money(Math.round(types[i][2]*6*g.stat(8)/100))+'</em></div>').join(''),btn('guide','返回手册'));break
  case 'go':s.help?start():guide(true);break
  case 'launch':start();break
  case 'pause':pause();break
@@ -204,7 +215,7 @@ document.onkeydown=e=>{
   updateHud()
  }
  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
- if(e.code==='Space'&&!e.repeat)g.special()
+ if(e.code==='Space'&&!e.repeat){g.r.manual=!!aim;g.special()}
  keys.add(e.code)
 }
 document.onkeyup=e=>keys.delete(e.code)
@@ -216,7 +227,7 @@ hud.oncontextmenu=e=>e.preventDefault()
 hud.onpointerdown=e=>{
  if(e.target.closest('button'))return
  hud.setPointerCapture(e.pointerId);aim=pointer(e);right=e.button===2
- if(right&&g.r){g.r.aim=angle(g.r,aim);g.special()}
+ if(right&&g.r){g.r.manual=true;g.r.aim=angle(g.r,aim);g.special()}
 }
 hud.onpointermove=e=>{if(aim)aim=pointer(e)}
 hud.onpointerup=hud.onpointercancel=()=>{aim=null;right=false}
@@ -232,7 +243,16 @@ function loop(now){
  if(noticeTime<=0)$('#notice').hidden=true
  if(!g.r||modal.hidden){
   clock+=dt;autosave+=dt
+  const ranks=s.stock.some(Boolean)?blueprints.map((_,i)=>research(s,i)):null
   const sale=g.process(dt)
+  if(sale&&ranks){
+   const i=ranks.findIndex((n,j)=>n<research(s,j))
+   if(i>=0){
+    if(!g.r&&!modal.hidden&&$('#designs'))designs()
+    toast(blueprints[i].name+' · '+(ranks[i]?'研发升级':'研发完成')+'，回厂查看图纸',2.5)
+   }
+   if(!modal.hidden&&$('#designs')&&frame%12===0&&!modal.matches(':active'))designs()
+  }
   if(autosave>3){autosave=0;save()}
   if(g.r){
    music()
@@ -274,7 +294,7 @@ function breakdown(r){
  const path=r.stops.map(i=>i?'武装':'卸货').join(' → ')
  const label=r.route>=0?routes[r.route][0]:path||'未停靠'
  const kpi=(name,n)=>'<div><small>'+name+'</small><b>'+n+'</b></div>'
- const summary='<div class="metrics">'+kpi('本班击倒',r.kills)+kpi('破甲',r.armored)+kpi('峰值连击',r.peak)+kpi('发射耗材',r.spent)+'</div>'
+ const summary='<div class="metrics">'+kpi('本班击倒',r.kills)+kpi('破甲',r.armored)+kpi('峰值连击',r.peak)+kpi('发射耗材',r.spent)+kpi('引爆',r.detonations)+'</div>'
  const finance='<div class="line"><span>立即入账　<em>'+money(r.pay+r.bonus)+'</em></span><span>预计加工收入　<strong>'+money(value)+'</strong></span></div>'
  const freight='<p>'+label+'　·　已转运 '+r.shipped+' 箱　·　随身 '+r.cargo.length+' 箱　·　合计 '+r.units+' 份</p>'
  if(!pick)return summary+finance+freight
@@ -292,4 +312,18 @@ function routeHint(){
  if(r.magnet>0)return '磁力全开 '+Math.ceil(r.magnet)+'s'
  if(r.shipped)return '已转运 '+r.shipped+' 箱'
  return r.combo>0?r.chain+' 连击':'击倒 '+r.kills
+}
+
+function toolLabel(){
+ const i=s.tool,tier=research(s,i)
+ return tier?blueprints[i].name+' '+['','Ⅰ','Ⅱ','Ⅲ','★'][tier]:'研发图纸'
+}
+function designs(){
+ const list=blueprints.map((b,i)=>{
+  const lv=research(s,i),factor=[1,4,12,12][lv]
+  const req=lv>=3?products[i+3]+' '+Math.min(80,s.crafted[i+3])+'/80　★ '+b.final:b.parts.map(([id,n])=>products[id]+' '+Math.min(s.crafted[id],n*factor)+'/'+n*factor).join('　')
+  const rows='<div><b style="color:'+pigment(i)+'">'+b.icon+'　'+b.name+'</b>　'+(lv?'Lv.'+lv:'研发中')+'<small>'+b.desc+'　·　'+b.tiers[lv?lv-1:0]+b.unit+'</small><small>'+(lv===4?'★ '+b.final+' · 已满级':(lv?'下一级　':'解锁　')+req)+'</small></div>'
+  return '<div class="design">'+rows+(lv?btn('equip'+i,i===s.tool?'已装配':'装配',i===s.tool?'active':''):'<span>锁定</span>')+'</div>'
+ }).join('')
+ show('研发室 · 自动副武器','<p>累计加工成品就能解锁和升级，不消耗材料。出勤时装备一件，整班生效。第一件自动装配。</p><div id="designs">'+list+'</div>',btn('line','生产明细')+btn('back','返回车间','primary'))
 }

@@ -1,6 +1,7 @@
 'use strict'
 const rules=typeof module==='undefined'?{orders,demand,warningStep}:require('./contracts')
 const dispatch=typeof module==='undefined'?{dispatchState,stationStep,capacity,pulse}:require('./dispatch')
+const workshop=typeof module==='undefined'?{loadout,toolStep,canisters,trigger}:require('./arsenal')
 const zones=[
  ['苔港堆场','胶王布丁',1,66,280,'#9dea69','#328b75'],
  ['紫晶矿井','回声翼兽',4,135,1380,'#da98ff','#9266be'],
@@ -29,7 +30,7 @@ const upgrades=[
  ['分拣机械臂','免费发射概率 %',180,6,n=>n*12]
 ]
 function fresh(){
- return {cash:0,delivered:zones.map(()=>0),mod:-1,crafted:types.map(()=>0),lv:upgrades.map(()=>0),stage:0,open:0,progress:zones.map(()=>0),stock:types.map(()=>0),
+ return {cash:0,tool:0,delivered:zones.map(()=>0),mod:-1,crafted:types.map(()=>0),lv:upgrades.map(()=>0),stage:0,open:0,progress:zones.map(()=>0),stock:types.map(()=>0),
   kills:0,runs:0,sales:0,loop:0,won:false,muted:false,calm:false,best:0,help:false}
 }
 const TAU=Math.PI*2, distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -87,7 +88,7 @@ class Game{
  }
  start(){
   const s=this.s,z=s.stage,zone=zones[z]
-  this.r={...dispatch.dispatchState(),x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
+  this.r={...dispatch.dispatchState(),tool:workshop.loadout(s),tanks:workshop.canisters(z),detonations:0,x:240,y:149,hp:this.stat(3),time:this.stat(6),elapsed:0,z,
    enemies:[],shots:[],drops:[],hazards:[],cargo:[],packed:[],kills:0,burst:0,heat:0,
    hitTime:0,spawn:0,gun:0,alt:0,hurt:0,drone:0,warnings:[],warnCD:4,local:0,salvos:0,spent:0,peak:0,chain:0,combo:0,
    power:zone[2]*1.52**Math.min(5,s.loop),quota:zone[3],boss:null,clear:false,aim:0}
@@ -128,7 +129,7 @@ class Game{
    r.hazards=[];r.warnCD=.35
    this.fx('rage',e)
   }
-  if(e.hp>0)return
+  if(e.hp>0){this.fx('hit',e,n);return}
   e.dead=true;r.kills++;r.chain=r.combo>0?r.chain+1:1;r.combo=1.25
   r.peak=Math.max(r.peak,r.chain)
   this.fx('kill',e)
@@ -145,7 +146,7 @@ class Game{
   }
  }
  fire(p,a,n,kind=-1){
-  const b={x:p.x,y:p.y,a,n,kind,life:1.55,hits:new Set()}
+  const b={x:p.x,y:p.y,a,n,kind,manual:p===this.r&&!!this.r.manual,life:1.55,hits:new Set()}
   move(b,a,6);this.r.shots.push(b)
  }
  special(){
@@ -193,14 +194,21 @@ class Game{
  }
  shoot(dt,input){
   const r=this.r,enemy=nearest(r.enemies,r)
-  const target=input.aim||enemy
+  r.manual=!!input.aim
+  r.lock=input.aim&&r.tanks.find(tank=>tank.cd<=0&&distance(tank,input.aim)<=17)
+  const target=r.lock||input.aim||enemy
   if(target)r.aim=angle(r,target)
   if(input.alt)this.special()
-  if(enemy&&r.gun<=0){
+  if(target&&r.gun<=0){
    const count=this.stat(2)+(r.route===2?2:0)+(r.burst>0?2:0)
    const dmg=this.stat(0)*(r.burst>0&&this.s.mod===3?2:1)
-   for(let j=0;j<count;j++)this.fire(r,r.aim+(j-(count-1)/2)*.105,dmg)
-   if(++r.salvos%3===0&&this.s.mod===1){
+   for(let j=0;j<count;j++){
+    // 对准罐体时，把正中一发改为引爆弹。它只击中选定的罐，其余弹道照常处理。
+    const fuse=r.lock&&j===Math.floor(count/2)
+    this.fire(r,r.aim+(fuse?0:(j-(count-1)/2)*.105),dmg)
+    if(fuse)r.shots.at(-1).fuse=r.lock
+   }
+   if(++r.salvos%3===0&&enemy&&this.s.mod===1){
     this.fire(r,angle(r,enemy)-.045,dmg)
     this.fire(r,angle(r,enemy)+.045,dmg)
    }
@@ -214,8 +222,16 @@ class Game{
    }
    r.drone=.19
   }
+  workshop.toolStep(this,enemy,dt)
+  for(const tank of r.tanks)tank.cd-=dt
   for(const b of r.shots){
    b.life-=dt;move(b,b.a,dt*305)
+   if(b.fuse){
+    if(b.fuse.cd>0)b.life=0
+    else workshop.trigger(this,b)
+    continue
+   }
+   if(b.manual&&workshop.trigger(this,b))continue
    for(const e of r.enemies){
     if(e.dead||b.hits.has(e)||distance(e,b)>e.size+(b.kind<0?2:6))continue
     this.impact(b,e)
